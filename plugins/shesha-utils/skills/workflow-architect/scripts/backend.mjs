@@ -86,11 +86,12 @@ async function dynRoute(className) {
   let rec;
   try {
     const r = await call('GET', `/api/services/app/EntityConfig/GetMainDataList?${q({ maxResultCount: 10000 })}`);
-    rec = (r?.items || []).find(e => e.className === className);
+    // EntityConfig.className is the SHORT name; the full name is fullClassName.
+    rec = (r?.items || []).find(e => e.fullClassName === className || (e.namespace && `${e.namespace}.${e.className}` === className));
   } catch (e) { die(`Cannot look up ${className} in EntityConfig (${e.message}); pass --set-module <Module>.`); }
   const module = typeof rec?.module === 'object' ? rec.module?.name : rec?.module;
   if (!module) die(`No EntityConfig module found for ${className}; pass --set-module <Module>.`);
-  return `/api/dynamic/${module}/${rec.name || rec.entity || short}/Crud`;
+  return `/api/dynamic/${module}/${rec.className || short}/Crud`;
 }
 
 async function guardDraft(id) {
