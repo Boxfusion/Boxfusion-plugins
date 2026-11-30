@@ -1,2 +1,5 @@
 .claude/settings.local.json
 .vscode/settings.json
+
+# Node dependencies installed by skills at runtime
+node_modules/

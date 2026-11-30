@@ -1,0 +1,11 @@
+{
+  "name": "workflow-architect-scripts",
+  "private": true,
+  "type": "module",
+  "description": "Deterministic BPMN build/layout/validate/render helpers for the workflow-architect skill (Shesha engine).",
+  "dependencies": {
+    "bpmn-moddle": "8.1.0",
+    "bpmn-js": "15.2.2",
+    "playwright-core": "1.65.1"
+  }
+}
