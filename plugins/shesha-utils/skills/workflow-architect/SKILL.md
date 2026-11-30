@@ -63,7 +63,7 @@ Follow the scenario's playbook in [discovery-playbooks.md](references/discovery-
 
 Extension: run `forms-check.mjs` on the existing forms now, not only in Stage 5. Also check the data behind every assignment you will change: how many instances actually have the property set (playbooks §4.6–4.7). An assignee fallback such as "or the initiator" can hide a field that is never saved.
 
-Fill the 14-point extraction checklist. Ask only blocking questions, progressively and pre-filled (playbooks §7).
+Fill the 14-point extraction checklist. Ask only blocking questions, progressively and pre-filled (playbooks §7). Include one pre-filled question on which screens beyond the task forms are in scope (details view, table views, menu entry) and on any house layout the project already uses (form-conventions.md §2–3).
 
 ### Stage 2: Analyse
 
@@ -86,7 +86,7 @@ Fill [process-design-template.md](references/process-design-template.md):
 - a left-to-right Mermaid flowchart;
 - decision tables where rules branch;
 - the **Task Assignment Matrix** ([task-assignment.md](references/task-assignment.md) §6);
-- **form requirements per user task** ([form-orchestration.md](references/form-orchestration.md));
+- **form requirements per user task** ([form-orchestration.md](references/form-orchestration.md)), composed from **shared subforms** with the decision area last, plus the details view, table views and menu entry in scope ([form-conventions.md](references/form-conventions.md));
 - the **backend implementation inventory** ([backend-engineering.md](references/backend-engineering.md));
 - reconciliation (§0);
 - traceability.
@@ -118,7 +118,7 @@ Missing credentials, infrastructure or shared services: explain the dependency a
    - assignment resolution (role by name; relationship walks).
 
    Delegate scaffolding: `shesha-workflow` (definition/instance/manager/service-task templates, workflow tables), `domain-model` (entities, reference lists), `shesha-domain-events` (event-driven starts), `shesha-notifications`. Inspect callers before changing existing code. Do not duplicate logic. Build it.
-3. **Forms.** For each user task: reuse, modify or create, per the form spec. Task and details forms are bound to the **workflow instance type** and read the item as `model.*`; entity forms of the item cannot be task forms (form-orchestration.md §2). Delegate to the form skills ([form-orchestration.md](references/form-orchestration.md)), then bind the form to the task.
+3. **Forms.** Shared subforms first, then for each user task (and the details and table views): reuse, modify or create, per the form spec. Task and details forms are bound to the **workflow instance type** and read the item as `model.*`; entity forms of the item cannot be task forms (form-orchestration.md §2). Delegate to the form skills ([form-orchestration.md](references/form-orchestration.md)), then bind the form to the task.
 4. **Tests.** Workflow schema tests, `walk.mjs` API paths, and **`ui-walk.mjs`: the main path through the real portal** (Create New → each task page → decision), which is required before calling a workflow working ([validation-matrix.md](references/validation-matrix.md)). Project tests via `create-integration-tests` / `run-integration-tests` when the repo has them.
 
 ### Stage 5: Validate (executed, not assumed)
@@ -198,6 +198,7 @@ Delegates are resolved from the installed skill list. A delegate that is not ins
 | Assignment mechanisms, semantics, matrix | [task-assignment.md](references/task-assignment.md) |
 | Backend: completion patterns, custom actions, triggers, conditions, service tasks, inventory | [backend-engineering.md](references/backend-engineering.md) |
 | Forms: discovery, spec, delegation, binding | [form-orchestration.md](references/form-orchestration.md) |
+| Forms: shared subforms, task screen layout and decision area, details/table views and menu | [form-conventions.md](references/form-conventions.md) |
 | Local environment, seeding synthetic test data | [environment-and-test-data.md](references/environment-and-test-data.md) |
 | Elements, generator rules, send-back, variables | [shesha-engine-rules.md](references/shesha-engine-rules.md) |
 | Spec fields | [spec-format.md](references/spec-format.md) |
@@ -219,7 +220,7 @@ Delegates are resolved from the installed skill list. A delegate that is not ins
 | `relayout.mjs` | rebuild the DI of an existing schema |
 | `assignments.mjs` | assignment matrix draft + no-assignee / placeholder checks |
 | `version-diff.mjs` | old vs new schema: id/uid/alias/message changes → running-instance risk |
-| `forms-check.mjs` | every task's form exists and is bound to this definition and task; decision uids in scripts exist and every decision is sent; script lint (CRUD verb, `{{…}}` in URLs) |
+| `forms-check.mjs` | every task's form exists and is bound to this definition and task; decision uids in scripts exist and every decision is sent; script lint (CRUD verb, `{{…}}` in URLs); near-duplicate task forms and decision controls above inputs (WARN) |
 | `walk.mjs` | execute workflow paths on the local backend and assert tasks, assignees, statuses and sub-statuses; `definitionId` walks a Draft; `modelOf` + `{{model}}` for definitions that create their Model; `call` steps for action endpoints |
 | `ui-walk.mjs` | Playwright: start from "Create New" (or `definitionId`: API start of a Draft), open every task in the portal, fill forms by label, click decisions; fails on any UI or API error |
 | `seed.mjs` | idempotent synthetic test data (users, role appointments, domain records, file uploads) on a local backend; reports per record and continues past failures |

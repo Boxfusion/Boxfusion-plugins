@@ -5,7 +5,10 @@
 //   3. decision uids hard-coded in form scripts (UserTaskComplete calls) exist among that task's decisions, and
 //      (pattern C forms) every decision of the task is sent by some script: a decision no button sends is unreachable;
 //   4. script lint: dynamic CRUD verbs (Crud/Update is PUT-only, Crud/Create is POST-only: the wrong verb returns 405 and
-//      the save is silently lost) and unresolved {{mustache}} inside script URLs (scripts do not template them).
+//      the save is silently lost) and unresolved {{mustache}} inside script URLs (scripts do not template them);
+//   5. form conventions (form-conventions.md), WARN only: near-duplicate task forms (most bound fields shared, no common
+//      subForm: extract shared subforms), embedded subforms that cannot be found, and decision controls placed above an
+//      editable input (the decision area goes last).
 //
 // Usage: node forms-check.mjs <file.bpmn|json> [--packages <repo-or-dir>] [--backend http://localhost:21021]
 //                             [--definition <module>/<name>] [--json out.json]
@@ -52,14 +55,47 @@ if (opt('--backend')) {
   if (!u || !pw) { console.error('Set WA_BACKEND_USER and WA_BACKEND_PASSWORD for --backend.'); process.exit(1); }
   const auth = await (await fetch(`${base}/api/TokenAuth/Authenticate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userNameOrEmailAddress: u, password: pw }) })).json();
   const token = auth?.result?.accessToken; if (!token) { console.error('Authentication failed.'); process.exit(1); }
-  const wanted = [...new Set([...tasks.filter(t => t.form).map(t => t.form), detailsForm].filter(Boolean).map(f => JSON.stringify({ module: f.module, name: f.name })))].map(x => JSON.parse(x));
-  for (const f of wanted) {
+  const getForm = async f => {
+    if (!f?.module || !f?.name || forms.has(key(f.module, f.name))) return;
     const r = await fetch(`${base}/api/services/Shesha/FormConfiguration/GetByName?module=${encodeURIComponent(f.module)}&name=${encodeURIComponent(f.name)}`, { headers: { Authorization: `Bearer ${token}` } });
     if (r.ok) { const j = await r.json(); forms.set(key(f.module, f.name), { v: j.result?.versionNo, markup: String(j.result?.markup || ''), src: 'backend' }); }
-  }
+  };
+  for (const f of [...tasks.map(t => t.form), detailsForm]) await getForm(f);
+  // one level of embedded subforms, so their existence can be reported
+  for (const f of [...forms.values()]) for (const sf of subFormRefs(f.markup)) await getForm(sf);
 }
 const checked = sources.length > 0;
 
+// Components in document order (depth first). A component is an object with a string `type` and an `id`.
+function components(markup) {
+  let json; try { json = JSON.parse(markup); } catch { return []; }
+  const out = [];
+  (function w(o) { if (Array.isArray(o)) o.forEach(w); else if (o && typeof o === 'object') { if (typeof o.type === 'string' && o.id) out.push(o); Object.values(o).forEach(w); } })(json.components ?? json);
+  return out;
+}
+// A component's own settings, without its child components (so a container is not judged by what it holds).
+const CHILD_KEYS = new Set(['components', 'columns', 'tabs', 'panes', 'content']);
+const own = c => JSON.stringify(Object.fromEntries(Object.entries(c).filter(([k]) => !CHILD_KEYS.has(k))));
+function subFormRefs(markup) {
+  const out = new Map();
+  for (const c of components(markup)) if (c.type === 'subForm' && c.formId && typeof c.formId === 'object' && c.formId.name) out.set(key(c.formId.module, c.formId.name), { module: c.formId.module, name: c.formId.name });
+  return [...out.values()];
+}
+const NON_FIELD = new Set(['userTaskContext', 'button', 'buttonGroup', 'buttons', 'subForm', 'container', 'columns', 'tabs', 'collapsiblePanel', 'sectionSeparator', 'text', 'alert']);
+function boundFields(markup) {
+  return new Set(components(markup).filter(c => typeof c.propertyName === 'string' && c.propertyName && !NON_FIELD.has(c.type)).map(c => c.propertyName.replace(/^model\./, '')));
+}
+// The first control that completes the task, when it sits before the last editable input (null when the order is fine).
+const INPUT = /^(textField|textArea|numberField|dateField|dropdown|autocomplete|checkbox|checkboxGroup|radio|entityPicker|entityReference|fileUpload|attachmentsEditor|richTextEditor|notes|timePicker|switch)$/;
+function decisionOrder(markup) {
+  const cs = components(markup);
+  const isDecision = c => (/^(button|buttonGroup|buttons)$/.test(c.type) && /UserTaskComplete|completeUserTask|User Task Complete|"actionName":"[^"]*complete|"userDecisionUid":"[A-Za-z0-9_-]{21}"/i.test(own(c)))
+    || (c.type === 'radio' && /decision/i.test(c.propertyName || ''));
+  const isInput = c => INPUT.test(c.type) && c.propertyName && !/decision/i.test(c.propertyName) && c.readOnly !== true && c.editMode !== 'readOnly' && c.hidden !== true;
+  const d = cs.findIndex(isDecision); if (d < 0) return null;
+  let last = -1; cs.forEach((c, i) => { if (isInput(c)) last = i; });
+  return last > d ? { decision: cs[d].label || cs[d].propertyName || cs[d].type, input: cs[last].label || cs[last].propertyName } : null;
+}
 // ---- checks ----
 const issues = [];
 const add = (level, m) => issues.push({ level, m });
@@ -67,7 +103,7 @@ const rows = [];
 if (detailsForm) { if (checked && !forms.has(key(detailsForm.module, detailsForm.name))) add('FAIL', `process details form ${detailsForm.module}/${detailsForm.name} not found in ${sources.join(' + ')}`); }
 else add('WARN', 'process has no details form (processSettings formIdentifier)');
 for (const t of tasks) {
-  const row = { task: t.name, id: t.id, form: t.form ? `${t.form.module}/${t.form.name}` : '—', exists: 'not checked', binding: 'not checked', decisions: 'not checked' };
+  const row = { task: t.name, id: t.id, form: t.form ? `${t.form.module}/${t.form.name}` : '—', exists: 'not checked', binding: 'not checked', decisions: 'not checked', subforms: 'not checked' };
   if (!t.form) { add('FAIL', `${t.name}: no form`); row.exists = 'no form'; rows.push(row); continue; }
   if (/^<.*>$|TODO/i.test(t.form.name)) { add('FAIL', `${t.name}: placeholder form ${t.form.name}`); row.exists = 'placeholder'; rows.push(row); continue; }
   if (checked) {
@@ -99,8 +135,33 @@ for (const t of tasks) {
       if (unsent.length && !shared) { row.decisions += `; not sent: ${unsent.map(d => d.alias || d.label).join(', ')}`; add('FAIL', `${t.name}: form ${row.form} completes with hard-coded uids but no script sends ${unsent.map(d => `${d.alias || d.label} (${d.uid})`).join(', ')}: add a button for it or the decision is unreachable`); }
     } else row.decisions = 'no hard-coded uids';
     for (const m of lintScripts(f.markup)) add(m.level, `${t.name}: form ${row.form}: ${m.m}`);
+    const subs = subFormRefs(f.markup);
+    row.subforms = subs.length ? subs.map(x => `${x.module}/${x.name}${forms.has(key(x.module, x.name)) ? '' : ' (not found)'}`).join(', ') : 'none';
+    for (const x of subs) if (!forms.has(key(x.module, x.name))) add('WARN', `${t.name}: form ${row.form} embeds subform ${x.module}/${x.name}, not found in ${sources.join(' + ')}`);
+    const order = decisionOrder(f.markup);
+    if (order) add('WARN', `${t.name}: form ${row.form}: decision control "${order.decision}" comes before the editable input "${order.input}": put the decision area last (form-conventions.md §2)`);
   }
   rows.push(row);
+}
+// Near-duplicate task forms: distinct task forms that share most of their bound fields and embed no common subform.
+{
+  const seen = new Map();
+  for (const t of tasks) {
+    if (!t.form) continue;
+    const k = key(t.form.module, t.form.name); const f = forms.get(k);
+    if (!f) continue;
+    if (!seen.has(k)) seen.set(k, { name: `${t.form.module}/${t.form.name}`, tasks: [], fields: boundFields(f.markup), subs: new Set(subFormRefs(f.markup).map(x => key(x.module, x.name))) });
+    seen.get(k).tasks.push(t.name);
+  }
+  const list = [...seen.values()];
+  for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+    const A = list[i], B = list[j];
+    const shared = [...A.fields].filter(x => B.fields.has(x));
+    const union = new Set([...A.fields, ...B.fields]).size;
+    const commonSub = [...A.subs].some(x => B.subs.has(x));
+    if (shared.length >= 5 && union && shared.length / union >= 0.6 && !commonSub)
+      add('WARN', `near-duplicate task forms ${A.name} (${A.tasks.join(', ')}) and ${B.name} (${B.tasks.join(', ')}): ${shared.length} of ${union} bound fields shared (${Math.round(100 * shared.length / union)}%) and no common subform; extract the shared sections into subforms (form-conventions.md §1)`);
+  }
 }
 // Decision uids a form actually completes with:
 //  - every 21-char literal inside a script that completes a task (UserTaskComplete / completeUserTask / a decisionUid
@@ -142,7 +203,7 @@ function lintScripts(markup) {
   return out;
 }
 const L = [`# Forms check: ${file}`, '', `Sources: ${checked ? sources.join(' + ') : 'NONE: form existence and binding NOT CHECKED (pass --packages and/or --backend)'}`, '',
-  '| UserTask | Form | Exists | Binding (userTaskContext) | Decision uids in scripts |', '|---|---|---|---|---|', ...rows.map(r => `| ${r.task} | ${r.form} | ${r.exists} | ${r.binding} | ${r.decisions} |`)];
+  '| UserTask | Form | Exists | Binding (userTaskContext) | Decision uids in scripts | Subforms |', '|---|---|---|---|---|---|', ...rows.map(r => `| ${r.task} | ${r.form} | ${r.exists} | ${r.binding} | ${r.decisions} | ${r.subforms} |`)];
 const fails = issues.filter(i => i.level === 'FAIL').length;
 L.push('', `**Checks:** FAIL ${fails} · WARN ${issues.filter(i => i.level === 'WARN').length} · INFO ${issues.filter(i => i.level === 'INFO').length}${checked ? '' : ' (existence/binding not checked)'}`, ...issues.map(i => `- ${i.level} ${i.m}`));
 console.log(L.join('\n'));

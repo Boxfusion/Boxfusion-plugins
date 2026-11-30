@@ -52,8 +52,17 @@ Every decision of every user task is routed here or marked *handled in code* (§
 (task-assignment.md §6: UserTask · mechanism · rule + tag · assignee source · static/dynamic · fallback · multiple assignees · reassignment/delegation · backend needed)
 
 ## 10. User tasks and form requirements
-| UserTask | Form (reuse / modify / new) | Purpose | Shows (read-only) | Captures (editable, validation) | Conditional visibility | Actions → decision alias / endpoint | Business rules on the form |
-(full spec per form in form-orchestration.md §3, delegated after approval)
+| UserTask | Form (reuse / modify / new) | Purpose | Embeds subforms (§10a) | Shows (read-only) | Captures (editable, validation) | Conditional visibility | Decision control (buttons / radio + submit) → decision alias / endpoint | Business rules on the form |
+(full spec per form in form-orchestration.md §3, delegated after approval; layout per form-conventions.md §2)
+
+## 10a. Shared subforms
+| Subform (module/name) | Sections | Mode (read-only / editable) | Used by (tasks, details view) | reuse / modify / new |
+(any section on 2+ screens is a subform: form-conventions.md §1; "None" needs a reason)
+
+## 10b. Screens beyond task forms
+- Details view: <form, composed of which subforms>
+- Table view(s): <form · columns · filters · table view selector lists · row action · Create New> | not in scope (DEC)
+- Menu entry: <location · who sees it> | not in scope (DEC)
 
 ## 11. Required backend functionality (implementation inventory)
 | Requirement | Category (custom action / trigger / condition calculation / service task / assignment resolution / message emitter / status) | Existing implementation (path) | Proposed implementation (location, pattern A/B/C) | Action (reuse / modify / create) | Delegate |
