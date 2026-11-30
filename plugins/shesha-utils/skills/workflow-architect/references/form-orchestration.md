@@ -11,7 +11,7 @@ Workflow Architect decides **which** form each user task needs and **what** it m
 
 ## 1. Form discovery per user task
 
-For every user task (and the process details form, plus a start-event form if one is used):
+For every user task (and the process details form, a start-event form if one is used, and the table views and menu entry in scope, form-conventions.md §3):
 
 | Question | How |
 |---|---|
@@ -25,7 +25,9 @@ Prefer:
 2. modifying an existing form, which creates a **new form version**;
 3. creating a new form.
 
-A shared form is valid when the repository does it. It is normally the **process details form** (`processSettings.detailsFormId`), which shows the item for any task. Task actions then find the current task from the todo item (`Process/UserTaskDetails` with the todo id), not from a `userTaskContext` component. A `userTaskContext` binds a form to **one** task element, so a form shared by several tasks has none, or one per task inside conditionally visible containers. When the tasks need different actions or fields, use one form per task. `forms-check.mjs` reports shared forms as INFO.
+Before deciding per task, group the tasks by what they show: sections shared by two or more screens become **shared subforms**, and each task form is a thin wrapper around them plus its own inputs and decisions ([form-conventions.md](form-conventions.md) §1). Never copy the same sections into several task forms.
+
+A single form shared by several tasks is also valid when the repository does it. It is normally the **process details form** (`processSettings.detailsFormId`), which shows the item for any task. Task actions then find the current task from the todo item (`Process/UserTaskDetails` with the todo id), not from a `userTaskContext` component. A `userTaskContext` binds a form to **one** task element, so a form shared by several tasks has none, or one per task inside conditionally visible containers. When the tasks need different actions or fields, use one form per task, still composed from the shared subforms. `forms-check.mjs` reports shared forms as INFO and near-duplicate task forms as WARN.
 
 ## 2. The BPMN ↔ form contract
 
@@ -55,12 +57,12 @@ A shared form is valid when the repository does it. It is normally the **process
 ### Form spec: <module>/<form-name> (<new | modify vN | reuse>)
 1. Purpose: <task "Approve Claim": the approver reviews the claim and approves or sends it back>
 2. Entity / model: modelType <Short class> (module <M>); data loader: default entity endpoints | none
-3. Displays (read-only): <fields with labels; related data (e.g. unit name, due date)>
+3. Displays (read-only): <shared subforms embedded (module/name); other fields with labels; related data (e.g. unit name, due date)>
 4. Captures (editable): <field — type — required? — validation rule (tag)>
 5. Read-only vs editable rules: <e.g. amount editable only while status = Draft>
 6. Validation: <field and cross-field rules; server-side rules stay in the action endpoint (pattern A)>
 7. Conditional visibility: <e.g. "reason" visible when Send Back is chosen>
-8. Actions: | Button | Decision alias / uid | Call (Process/UserTaskComplete with uid | POST <module>/<X>WorkflowAppService/<Action>) | Confirm? |
+8. Actions (decision area last, form-conventions.md §2): control = buttons | radio + Submit; | Decision | Decision alias / uid | Call (Process/UserTaskComplete with uid | POST <module>/<X>WorkflowAppService/<Action>) | Required comment? | Confirm? |
 9. Business rules affecting the form: <tags>
 10. Workflow integration: userTaskContext { workflowDefinitionId: {module, name}, userTaskUid: <element id> }; task alias <alias>; process variables shown (if any)
 ```
@@ -72,6 +74,7 @@ Fields must exist on the entity (the form skill validates every `propertyName` a
 | Situation | Delegate |
 |---|---|
 | Check that the backend is ready for a new entity-bound form (entity registered, properties, reference lists, CRUD) | dispatch the `fullstack-prereq-checker` agent (backend URL, token file, entity list) |
+| Shared subforms and the forms that embed them | build and publish the subforms first, then the task forms, details view and table views that embed them; each subform gets its own spec (purpose, sections, mode, used by) |
 | One form to create or modify | invoke the `shesha-form-edit` skill with the spec. In autonomous runs, pass its **context block**: Backend URL (local), Username, Password, Module, Working directory. It then runs headless (no questions) and ends with a summary naming every form created or modified (module + name + id). It handles the versioned lifecycle (new Draft from Live → edit → publish). |
 | Two or more new forms | dispatch one `form-author` agent per form, in parallel. Each gets: the `shesha-form-edit` skill root, a seed from its `assets/examples/`, the target `modelType` + metadata, the spec, and an output path. It drafts and never pushes. Then push and publish through `shesha-form-edit`. |
 | After authoring | dispatch a `form-auditor` per form (read-only verdict), then run `clean-form-config` on the Draft |
