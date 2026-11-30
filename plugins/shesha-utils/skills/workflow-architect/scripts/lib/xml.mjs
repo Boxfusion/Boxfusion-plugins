@@ -44,7 +44,7 @@ function userTaskSettings(n, defaults, d) {
   x += `${ind(d + 2)}<Shesha:userTaskNotificationsSettings notifyAssigneeOnAssignment="${esc(notif.onAssignment || defaults.notifyAssigneeOnAssignment || 'inherited')}" notifyInitiatorOnCompletion="${esc(notif.onCompletion || 'inherited')}" />\n`;
   const slaModel = sla.model || 'none';
   x += `${ind(d + 2)}<Shesha:userTaskSlaSettings slaModel="${esc(slaModel)}"${slaModel !== 'none' ? attr('slaModelSettings', JSON.stringify({ days: sla.days })) : ''}${attr('daysBeforeSlaReminderNotification', sla.reminderDaysBefore)}>\n${ind(d + 3)}<Shesha:breachOfSlaNotificationSettings />\n${ind(d + 3)}<Shesha:breachOfSlaReassignmentSettings />\n${ind(d + 2)}</Shesha:userTaskSlaSettings>\n`;
-  x += `${ind(d + 2)}<Shesha:userTaskProgressIndicatorSettings showOnIndicator="${pi.show !== false}" inclusionTrigger="${esc(pi.trigger || 'processStart')}" sortOrder="${esc(pi.sortOrder ?? n._order ?? 0)}" sortOrderUseExpression="false" />\n`;
+  x += `${ind(d + 2)}<Shesha:userTaskProgressIndicatorSettings showOnIndicator="${pi.show !== false}" inclusionTrigger="${esc(pi.trigger || (n.assigneeExpression ? 'taskStart' : 'processStart'))}" sortOrder="${esc(pi.sortOrder ?? n._order ?? 0)}" sortOrderUseExpression="false" />\n`;
   x += decisionsXml(n.decisions, d + 2);
   x += formXml(n.form, d + 2);
   x += `${ind(d + 1)}</Shesha:userTaskSettings>\n${ind(d)}</bpmn:extensionElements>\n`;

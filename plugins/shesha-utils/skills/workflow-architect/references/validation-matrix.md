@@ -48,12 +48,12 @@ dotnet build <solution>;  <repo test command>
 | S5 | Structural | Shape for every flow node; edge (≥2 waypoints) for every flow; no orphan DI | Rebuild / relayout |
 | C1 | Compatibility | Only engine-executable elements; no pools (technical), no lanes (house rule), no error/signal boundaries, no timeCycle | Supported pattern (shesha-engine-rules.md §1) |
 | C2 | Compatibility | ≥1 decision on user tasks and form start events | Add decision(s) |
-| C3 | Compatibility | Form + assignees on user tasks. Static role/person/position ids are GUIDs. Placeholders: **FAIL** on tasks resolved at process start (top-level, not multi-instance, no `explicitUidExpression`, on the indicator from start: they stop every start); elsewhere WARN | Real id, role-by-name expression (task-assignment.md §4.1) or workflow property; placeholders only in undeployed files |
+| C3 | Compatibility | Form + assignees on user tasks. Static role/person/position ids are GUIDs. Placeholders: **FAIL** on tasks resolved at process start (top-level, not multi-instance, no `explicitUidExpression`, on the indicator from start: they stop every start); elsewhere WARN. Also WARN: a top-level task with an assignee expression and `inclusionTrigger="processStart"` (the expression runs when every instance starts) | Real id, role-by-name expression (task-assignment.md §4.1) or workflow property; placeholders only in undeployed files |
 | C4 | Compatibility | Conditions only on gateway outflows | Insert an exclusive gateway |
 | C5 | Compatibility | Branching gateways: no unconditioned non-default flow (FAIL); default present (WARN) | Add condition / set `default` |
 | C6 | Compatibility | jsonLogic parses; vars only `lastUserDecision`/`workflow.*`; decision uids exist | Use JS for process variables; fix decision refs |
 | C7 | Compatibility | Service task identifier (module + C# full name); send task notification; script body | Complete settings |
-| C8 | Naming (WARN) | camelCase aliases, 21-char nanoid uids, named tasks | Rename |
+| C8 | Naming (WARN) | camelCase aliases, uids as 21-char nanoid or a readable identifier (preserve uids that existing forms hard-code), named tasks | Rename |
 | C9 | Compatibility | No message boundary inside a **parallel** multi-instance scope (the engine cannot trigger it while 2+ items wait: §10.10 E6). Inside a sequential scope it needs a per-item name expression | Separate workflow for per-item side processes; `messageExpression` per item otherwise |
 | C10 | Compatibility | `explicitUidExpression` is unique per user task (the engine matches tasks by explicit id alone) | Prefix with the task alias: `return 'approve:' + String(item.id);` |
 | L1 | Logical | One top-level start; all nodes reachable | Connect or remove |
@@ -67,6 +67,8 @@ dotnet build <solution>;  <repo test command>
 | V3 | Visual | No edge through an unrelated shape | Rebuild; roles/order |
 | V4 | Visual | Crossings ≤ allowance (default 0) | Reorder; justify `--max-crossings` |
 | V5/V6 | Visual | Orthogonal edges; no overlapping segments | Rebuild |
+
+For a large process with many return paths, V2/V4/V6 may be unsatisfiable. Run `validate.mjs --allow V2,V4,V6` to report them as WARN instead of FAIL, and give a one-line justification in the generation report. Only V-checks can be allowed.
 | V7 | Visual | Left-to-right; start left-most; not taller than 1.2× width | Restructure |
 | V8 | Visual (WARN) | One flow per gateway→target pair | Merge with `when.decisions` |
 | R1 | Designer | bpmn-js 15.2.2 imports without warnings | Fix moddle-invalid XML |

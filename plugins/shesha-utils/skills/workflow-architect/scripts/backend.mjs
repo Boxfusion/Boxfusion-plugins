@@ -13,7 +13,11 @@
 //   instances   --id <definitionVersionId> | --module <M> --name <N>   instances per version and status
 //   roles       [--name <text>]                                        ShaRole id/name
 //   forms       --module <M> [--name <text>]                           form configurations (latest versions)
-//   create      --module <M> --name <N> --label <L> --class <C> --schema <file.bpmn> [--description <d>]   (write)
+//   create      --module <M> --name <N> --label <L> --class <C> --schema <file.bpmn> [--description <d>]
+//               [--set '<json>'] [--set-module <Module>]                  (write)
+//               --set writes definition-class properties (e.g. '{"someProperty":{"id":"<guid>"}}') through
+//               /api/dynamic/<module>/<Entity>/Crud/Update; the module comes from the backend's EntityConfig, --set-module overrides it.
+//   delete      --id <Draft id>                                            Draft with no instances only   (write)
 //   new-version --id <id of Live/Cancelled latest version>             Draft copy, prints new id      (write)
 //   update-schema --id <Draft id> --schema <file.bpmn>                 Draft + latest only            (write)
 //   validate    --id <id>                                              server ValidateSchema
@@ -38,7 +42,7 @@ const host = new URL(base).hostname.replace(/^\[|\]$/g, '');
 if (!/^(localhost|127(\.\d+){3}|::1)$/i.test(host))
   die(`REFUSED: ${base} is not a local backend. Workflow Architect only talks to local development backends.`);
 
-const writes = new Set(['create', 'new-version', 'update-schema', 'publish']);
+const writes = new Set(['create', 'new-version', 'update-schema', 'publish', 'delete']);
 if (writes.has(cmd) && !WRITE) die(`REFUSED: "${cmd}" changes the backend; re-run with --write once the developer has approved it.`);
 
 let token;
@@ -73,6 +77,21 @@ const versionsOf = async (module, name) => (await allDefs()).filter(d => d.name 
 const fmt = d => `${d.id}  ${modName(d)}/${d.name}  v${d.versionNo} ${STATUS[d.versionStatus] || d.versionStatus}${d.isLastVersion ? ' (latest)' : ''}  ${d.className || ''}`;
 const out = (data, text) => console.log(flag('json') ? JSON.stringify(data, null, 1) : text);
 const need = (...names) => { for (const n of names) if (!opt(n)) die(`--${n} is required for ${cmd}`, 2); };
+
+// Dynamic CRUD route of an entity class: /api/dynamic/<module>/<Entity>/Crud. The module is the entity's configured module, read from
+// the backend's EntityConfig (never guessed from the namespace). --set-module overrides it when the lookup is unavailable.
+async function dynRoute(className) {
+  const short = String(className || '').split('.').pop();
+  if (opt('set-module')) return `/api/dynamic/${opt('set-module')}/${short}/Crud`;
+  let rec;
+  try {
+    const r = await call('GET', `/api/services/app/EntityConfig/GetMainDataList?${q({ maxResultCount: 10000 })}`);
+    rec = (r?.items || []).find(e => e.className === className);
+  } catch (e) { die(`Cannot look up ${className} in EntityConfig (${e.message}); pass --set-module <Module>.`); }
+  const module = typeof rec?.module === 'object' ? rec.module?.name : rec?.module;
+  if (!module) die(`No EntityConfig module found for ${className}; pass --set-module <Module>.`);
+  return `/api/dynamic/${module}/${rec.name || rec.entity || short}/Crud`;
+}
 
 async function guardDraft(id) {
   const d = await getDef(id);
@@ -116,13 +135,27 @@ const commands = {
   },
   async create() {
     need('module', 'name', 'label', 'class', 'schema');
+    let props;
+    if (opt('set')) { try { props = JSON.parse(opt('set')); } catch { die('--set must be a JSON object', 2); } if (!props || typeof props !== 'object' || Array.isArray(props)) die('--set must be a JSON object', 2); }
     if ((await versionsOf(opt('module'), opt('name'))).length) die(`REFUSED: ${opt('module')}/${opt('name')} already exists. Use new-version + update-schema to change it.`);
     const mods = await call('GET', `/api/dynamic/Shesha/Module/Crud/GetAll?${q({ maxResultCount: 1000, properties: 'id name' })}`);
     const mod = (mods?.items || []).find(m => m.name === opt('module')) || die(`Module ${opt('module')} not found.`);
     const d = await call('POST', `${WD}/Create`, { moduleId: mod.id, name: opt('name'), label: opt('label'), description: opt('description') || '', className: opt('class') });
     await call('PUT', `${WD}/UpdateSchema`, { id: d.id, workflowSchema: readFileSync(opt('schema'), 'utf8') });
     const v = await call('POST', `${WD}/ValidateSchema?${q({ id: d.id })}`);
-    out({ id: d.id, validate: v }, `created ${d.id} (Draft v1); ValidateSchema: ${JSON.stringify(v)}`);
+    if (props) await call('PUT', `${await dynRoute(opt('class'))}/Update`, { id: d.id, ...props });
+    out({ id: d.id, validate: v, set: props }, `created ${d.id} (Draft v1); ValidateSchema: ${JSON.stringify(v)}${props ? `; set ${Object.keys(props).join(', ')}` : ''}`);
+  },
+  async delete() {
+    need('id');
+    const d = await guardDraft(opt('id'));
+    const filter = JSON.stringify({ '==': [{ var: 'workflowDefinition.id' }, d.id] });
+    const r = await call('GET', `/api/dynamic/Shesha.Workflow/WorkflowInstance/Crud/GetAll?${q({ maxResultCount: 1, properties: 'id', filter })}`);
+    const count = r?.totalCount ?? r?.items?.length;
+    if (count === undefined) die(`REFUSED: could not count the instances of ${d.name} v${d.versionNo}; not deleting.`);
+    if (count > 0) die(`REFUSED: ${d.name} v${d.versionNo} has instances; deleting would orphan them.`);
+    await call('DELETE', `${await dynRoute(d.className)}/Delete?${q({ id: d.id })}`);
+    out({ deleted: d.id }, `deleted ${d.name} v${d.versionNo} (${d.id})`);
   },
   async ['new-version']() {
     need('id');

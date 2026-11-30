@@ -122,6 +122,7 @@ Keep the order: validate, update, then complete, in one unit of work, so a faile
 - **No built-in triggers.** Starts are code:
   - `IProcessDomainService.StartByNameAsync<TDef, TInstance>(new WorkflowDefinitionIdentifier(module, name), async wf => { wf.Model = item; wf.Subject = ...; })`, from a manager called by an app service, a scheduled job, or an event handler;
   - or a start-event form, or the Start API.
+- **Start by name isolates definitions.** The definition is chosen by module and name, so several definitions can share one definition/instance class pair. A new workflow over the same Model normally needs a new definition, not a new class pair: reuse the existing pair and add classes only when the Model, `CreateInstance()` or the instance properties genuinely differ.
 - Convention: **commit entity changes in a `RequiresNew` unit of work before starting**, because the engine starts the instance in its own unit of work.
 - Event-driven starts (entity created or changed → start): design the event, the condition and the start call. **Delegate the handler to `shesha-domain-events`.** Guard against double starts (the item already has an active instance).
 - **Reacting to workflow events:**
