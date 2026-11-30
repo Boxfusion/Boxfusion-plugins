@@ -265,7 +265,8 @@ We welcome contributions from the community! Here's how you can help:
             ├── shesha-project-setup/
             ├── shesha-skill-creator/
             ├── skill-creator/
-            └── upgrade-shesha-stack/
+            ├── upgrade-shesha-stack/
+            └── workflow-architect/
 ```
 
 ## Troubleshooting

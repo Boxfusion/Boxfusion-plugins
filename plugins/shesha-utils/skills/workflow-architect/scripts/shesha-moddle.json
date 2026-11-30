@@ -1,0 +1,896 @@
+{
+  "name": "Shesha",
+  "prefix": "Shesha",
+  "uri": "https://shesha.io/",
+  "associations": [],
+  "types": [
+    {
+      "name": "SequenceFlowSettings",
+      "superClass": [
+        "Element"
+      ],
+      "properties": [
+        {
+          "name": "transitionCondition",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "transitionConditionType",
+          "type": "string",
+          "isAttr": true
+        },
+        {
+          "name": "transitionConditionJsExpression",
+          "type": "String",
+          "isAttr": true
+        },
+        {
+          "name": "updateStatus",
+          "type": "Boolean",
+          "isAttr": true
+        },
+        {
+          "name": "newStatus",
+          "type": "Real",
+          "isAttr": true
+        }
+      ]
+    },
+    {
+      "name": "ProcessSettings",
+      "superClass": [
+        "Element"
+      ],
+      "properties": [
+        {
+          "name": "detailsFormId",
+          "type": "FormIdentifier"
+        },
+        {
+          "name": "subStatusRefListId",
+          "type": "RefListIdentifier"
+        },
+        {
+          "name": "notificationsSettings",
+          "isMany": false,
+          "type": "ProcessNotificationsSettings"
+        },
+        {
+          "name": "isStartable",
+          "type": "Boolean",
+          "defaultValue": true,
+          "isAttr": true
+        },
+        {
+          "name": "startPermissions",
+          "type": "String",
+          "isMany": true
+        }
+      ]
+    },
+    {
+      "name": "ProcessNotificationsSettings",
+      "properties": [
+        {
+          "name": "notifyAssigneeOnUserTaskAssignment",
+          "type": "Boolean",
+          "defaultValue": false,
+          "isAttr": true
+        },
+        {
+          "name": "userTaskAssignmentNotificationId",
+          "isMany": false,
+          "type": "UserTaskAssignmentNotificationId"
+        },
+        {
+          "name": "notifyInitiatorOnUserTaskCompletion",
+          "type": "Boolean",
+          "defaultValue": false,
+          "isAttr": true
+        },
+        {
+          "name": "userTaskCompletionNotificationId",
+          "isMany": false,
+          "type": "UserTaskCompletionNotificationId"
+        },
+        {
+          "name": "sendUserTaskSlaReminderNotifications",
+          "type": "Boolean",
+          "defaultValue": false,
+          "isAttr": true
+        },
+        {
+          "name": "userTaskSlaReminderNotificationId",
+          "isMany": false,
+          "type": "UserTaskSlaReminderNotificationId"
+        },
+        {
+          "name": "userTaskBreachOfSlaNotificationId",
+          "isMany": false,
+          "type": "UserTaskBreachOfSlaNotificationId"
+        }
+      ]
+    },
+    {
+      "name": "UserTaskAssignmentNotificationId",
+      "superClass": [
+        "NotificationIdentifier"
+      ]
+    },
+    {
+      "name": "UserTaskCompletionNotificationId",
+      "superClass": [
+        "NotificationIdentifier"
+      ]
+    },
+    {
+      "name": "UserTaskSlaReminderNotificationId",
+      "superClass": [
+        "NotificationIdentifier"
+      ]
+    },
+    {
+      "name": "UserTaskBreachOfSlaNotificationId",
+      "superClass": [
+        "NotificationIdentifier"
+      ]
+    },
+    {
+      "name": "UserTaskSettings",
+      "superClass": [
+        "Element"
+      ],
+      "properties": [
+        {
+          "name": "alias",
+          "type": "String",
+          "isAttr": true
+        },
+        {
+          "name": "explicitUidExpression",
+          "type": "String",
+          "isAttr": true
+        },
+        {
+          "name": "assignees",
+          "isMany": false,
+          "type": "UserTaskAssignees"
+        },
+        {
+          "name": "reassignSettings",
+          "isMany": false,
+          "type": "UserTaskReassignSettings"
+        },
+        {
+          "name": "sendBackSettings",
+          "isMany": false,
+          "type": "UserTaskSendBackSettings"
+        },
+        {
+          "name": "notificationsSettings",
+          "isMany": false,
+          "type": "UserTaskNotificationsSettings"
+        },
+        {
+          "name": "slaSettings",
+          "isMany": false,
+          "type": "UserTaskSlaSettings"
+        },
+        {
+          "name": "progressIndicatorSettings",
+          "isMany": false,
+          "type": "UserTaskProgressIndicatorSettings"
+        },
+        {
+          "name": "userDecisions",
+          "isMany": false,
+          "type": "UserDecisions"
+        },
+        {
+          "name": "formId",
+          "type": "FormIdentifier"
+        },
+        {
+          "name": "runtimeId",
+          "type": "String"
+        },
+        {
+          "name": "allowAnonymousAccess",
+          "type": "Boolean",
+          "defaultValue": false,
+          "isAttr": true
+        },
+        {
+          "name": "nameUseExpression",
+          "type": "Boolean",
+          "isAttr": true
+        },
+        {
+          "name": "nameExpression",
+          "type": "String",
+          "isAttr": true
+        }
+      ]
+    },
+    {
+      "name": "SendTaskSettings",
+      "superClass": [
+        "Element"
+      ],
+      "properties": [
+        {
+          "name": "notificationId",
+          "type": "NotificationIdentifier"
+        },
+        {
+          "name": "notificationChannels",
+          "isMany": false,
+          "type": "NotificationChannels"
+        },
+        {
+          "name": "notificationData",
+          "type": "SendTaskNotificationData"
+        },
+        {
+          "name": "recipients",
+          "isMany": false,
+          "type": "SendTaskRecipients"
+        }
+      ]
+    },
+    {
+      "name": "ScriptTaskSettings",
+      "superClass": [
+        "Element"
+      ],
+      "properties": [
+        {
+          "name": "script",
+          "type": "JavaScript"
+        }
+      ]
+    },
+    {
+      "name": "JavaScript",
+      "superClass": [
+        "Element"
+      ],
+      "properties": [
+        {
+          "name": "code",
+          "type": "String",
+          "isBody": true
+        }
+      ]
+    },
+    {
+      "name": "MultiInstanceSettings",
+      "superClass": [
+        "Element"
+      ],
+      "properties": [
+        {
+          "name": "inputCollection",
+          "type": "String",
+          "isAttr": true
+        },
+        {
+          "name": "inputElement",
+          "type": "String",
+          "isAttr": true
+        },
+        {
+          "name": "completionCondition",
+          "type": "String",
+          "defaultValue": false,
+          "isAttr": true
+        }
+      ]
+    },
+    {
+      "name": "StartEventSettings",
+      "superClass": [
+        "Element"
+      ],
+      "properties": [
+        {
+          "name": "alias",
+          "type": "String",
+          "isAttr": true
+        },
+        {
+          "name": "userDecisions",
+          "isMany": false,
+          "type": "UserDecisions"
+        },
+        {
+          "name": "formId",
+          "type": "FormIdentifier"
+        },
+        {
+          "name": "requireUserInput",
+          "type": "Boolean",
+          "defaultValue": true,
+          "isAttr": true
+        },
+        {
+          "name": "allowAnonymousAccess",
+          "type": "Boolean",
+          "defaultValue": false,
+          "isAttr": true
+        },
+        {
+          "name": "showOnProgressIndicator",
+          "type": "Boolean",
+          "isAttr": true
+        }
+      ]
+    },
+    {
+      "name": "ServiceTaskSettings",
+      "superClass": [
+        "Element"
+      ],
+      "properties": [
+        {
+          "name": "serviceTaskType",
+          "type": "ServiceTaskIdentifier"
+        },
+        {
+          "name": "serviceTaskArguments",
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "UserTaskAssignees",
+      "properties": [
+        {
+          "name": "assignee",
+          "isMany": true,
+          "type": "UserTaskAssignee"
+        },
+        {
+          "name": "useExpression",
+          "type": "Boolean",
+          "defaultValue": false,
+          "isAttr": true
+        },
+        {
+          "name": "expression",
+          "type": "String",
+          "isAttr": true
+        }
+      ]
+    },
+    {
+      "name": "SendTaskNotificationData",
+      "properties": [
+        {
+          "name": "expression",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "NotificationRecipient",
+      "properties": [
+        {
+          "name": "uid",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "recipientTypeUid",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "NotificationInitiatorRecipient",
+      "superClass": [
+        "NotificationRecipient"
+      ],
+      "properties": []
+    },
+    {
+      "name": "NotificationPersonRecipient",
+      "superClass": [
+        "NotificationRecipient"
+      ],
+      "properties": [
+        {
+          "name": "personId",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "NotificationRoleRecipient",
+      "superClass": [
+        "NotificationRecipient"
+      ],
+      "properties": [
+        {
+          "name": "roleId",
+          "type": "RoleIdentifier"
+        }
+      ]
+    },
+    {
+      "name": "SendTaskRecipients",
+      "properties": [
+        {
+          "name": "recipient",
+          "isMany": true,
+          "type": "NotificationRecipient"
+        },
+        {
+          "name": "useExpression",
+          "type": "Boolean",
+          "defaultValue": false,
+          "isAttr": true
+        },
+        {
+          "name": "expression",
+          "type": "String",
+          "isAttr": true
+        }
+      ]
+    },
+    {
+      "name": "NotificationChannels",
+      "properties": [
+        {
+          "name": "channel",
+          "isMany": true,
+          "type": "NotificationChannelIdentifier"
+        }
+      ]
+    },
+    {
+      "name": "UserDecisions",
+      "properties": [
+        {
+          "name": "decision",
+          "isMany": true,
+          "type": "UserDecision"
+        }
+      ]
+    },
+    {
+      "name": "UserDecision",
+      "properties": [
+        {
+          "name": "uid",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "alias",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "label",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "description",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "visibility",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "customHandler",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "validationRules",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "icon",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "outcome",
+          "isAttr": true,
+          "type": "Real"
+        }
+      ]
+    },
+    {
+      "name": "UserTaskAssignee",
+      "properties": [
+        {
+          "name": "uid",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "assignmentModelUid",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "UserTaskInitiatorAssignee",
+      "superClass": [
+        "UserTaskAssignee"
+      ],
+      "properties": []
+    },
+    {
+      "name": "UserTaskPersonAssignee",
+      "superClass": [
+        "UserTaskAssignee"
+      ],
+      "properties": [
+        {
+          "name": "personId",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "UserTaskWorkflowPropertyAssignee",
+      "superClass": [
+        "UserTaskAssignee"
+      ],
+      "properties": [
+        {
+          "name": "propertyPath",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "UserTaskRoleAssignee",
+      "superClass": [
+        "UserTaskAssignee"
+      ],
+      "properties": [
+        {
+          "name": "roleId",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "UserTaskPositionAssignee",
+      "superClass": [
+        "UserTaskAssignee"
+      ],
+      "properties": [
+        {
+          "name": "positionId",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "ModuleNamePair",
+      "properties": [
+        {
+          "name": "module",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "name",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "FormIdentifier",
+      "superClass": [
+        "ModuleNamePair"
+      ]
+    },
+    {
+      "name": "RefListIdentifier",
+      "superClass": [
+        "ModuleNamePair"
+      ]
+    },
+    {
+      "name": "NotificationIdentifier",
+      "superClass": [
+        "ModuleNamePair"
+      ]
+    },
+    {
+      "name": "RoleIdentifier",
+      "superClass": [
+        "ModuleNamePair"
+      ]
+    },
+    {
+      "name": "NotificationChannelIdentifier",
+      "superClass": [
+        "ModuleNamePair"
+      ]
+    },
+    {
+      "name": "NotificationIdentifier",
+      "superClass": [
+        "ModuleNamePair"
+      ]
+    },
+    {
+      "name": "ServiceTaskIdentifier",
+      "superClass": [
+        "ModuleNamePair"
+      ]
+    },
+    {
+      "name": "UserTaskReassignSettings",
+      "properties": [
+        {
+          "name": "reassignPermission",
+          "type": "String",
+          "isMany": true
+        },
+        {
+          "name": "allowReassignByAssignee",
+          "type": "Boolean",
+          "defaultValue": false,
+          "isAttr": true
+        }
+      ]
+    },
+    {
+      "name": "UserTaskNotificationsSettings",
+      "properties": [
+        {
+          "name": "notifyAssigneeOnAssignment",
+          "type": "string",
+          "isAttr": true
+        },
+        {
+          "name": "notifyInitiatorOnCompletion",
+          "type": "string",
+          "isAttr": true
+        },
+        {
+          "name": "assignmentNotificationId",
+          "type": "NotificationIdentifier"
+        }
+      ]
+    },
+    {
+      "name": "UserTaskProgressIndicatorSettings",
+      "properties": [
+        {
+          "name": "showOnIndicator",
+          "type": "Boolean",
+          "isAttr": true
+        },
+        {
+          "name": "inclusionTrigger",
+          "type": "string",
+          "isAttr": true
+        },
+        {
+          "name": "sortOrder",
+          "type": "Real",
+          "isAttr": true
+        },
+        {
+          "name": "sortOrderUseExpression",
+          "type": "Boolean",
+          "defaultValue": false,
+          "isAttr": true
+        },
+        {
+          "name": "sortOrderExpression",
+          "type": "String",
+          "isAttr": true
+        }
+      ]
+    },
+    {
+      "name": "UserTaskSlaSettings",
+      "properties": [
+        {
+          "name": "slaModel",
+          "type": "string",
+          "isAttr": true
+        },
+        {
+          "name": "slaModelSettings",
+          "type": "string",
+          "isAttr": true
+        },
+        {
+          "name": "sendReminderNotifications",
+          "type": "string",
+          "isAttr": true
+        },
+        {
+          "name": "daysBeforeSlaReminderNotification",
+          "type": "Integer",
+          "isAttr": true
+        },
+        {
+          "name": "breachOfSlaNotificationSettings",
+          "type": "BreachOfSlaNotificationSettings"
+        },
+        {
+          "name": "breachOfSlaReassignmentSettings",
+          "type": "BreachOfSlaReassignmentSettings"
+        }
+      ]
+    },
+    {
+      "name": "BreachOfSlaSettingsBase",
+      "properties": [
+        {
+          "name": "enabled",
+          "type": "Boolean",
+          "defaultValue": false,
+          "isAttr": true
+        },
+        {
+          "name": "delay",
+          "type": "Real",
+          "isAttr": true
+        },
+        {
+          "name": "targetType",
+          "type": "String",
+          "isAttr": true
+        },
+        {
+          "name": "targetSettings",
+          "type": "String",
+          "isAttr": true
+        }
+      ]
+    },
+    {
+      "name": "BreachOfSlaNotificationSettings",
+      "superClass": [
+        "BreachOfSlaSettingsBase"
+      ]
+    },
+    {
+      "name": "BreachOfSlaReassignmentSettings",
+      "superClass": [
+        "BreachOfSlaSettingsBase"
+      ]
+    },
+    {
+      "name": "UserTaskSendBackSettings",
+      "properties": [
+        {
+          "name": "allowSendBackByAssignee",
+          "type": "Boolean",
+          "defaultValue": false,
+          "isAttr": true
+        },
+        {
+          "name": "allowSendBackToThisTask",
+          "type": "Boolean",
+          "isAttr": true
+        },
+        {
+          "name": "subStatusOnSendBackToThisTask",
+          "type": "Real",
+          "isAttr": true
+        },
+        {
+          "name": "allowSendBackToPreviousTask",
+          "type": "Boolean"
+        },
+        {
+          "name": "allowSendBackToTask",
+          "type": "String",
+          "isMany": true
+        },
+        {
+          "name": "sendBackToLastActor",
+          "type": "Boolean"
+        }
+      ]
+    },
+    {
+      "name": "DateTimeCalculator",
+      "properties": [
+        {
+          "name": "module",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "name",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "DurationCalculator",
+      "properties": [
+        {
+          "name": "module",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "name",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "TimeCalculatorIdentifier",
+      "superClass": [
+        "ModuleNamePair"
+      ]
+    },
+    {
+      "name": "TimerEventSettings",
+      "superClass": [
+        "Element"
+      ],
+      "properties": [
+        {
+          "name": "calculatorId",
+          "type": "TimeCalculatorIdentifier"
+        },
+        {
+          "name": "timeCalculatorArguments",
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "MessageEventSettings",
+      "superClass": [
+        "Element"
+      ],
+      "properties": [
+        {
+          "name": "name",
+          "type": "String",
+          "isAttr": true
+        },
+        {
+          "name": "nameUseExpression",
+          "type": "Boolean",
+          "isAttr": true
+        },
+        {
+          "name": "nameExpression",
+          "type": "String",
+          "isAttr": true
+        }
+      ]
+    }
+  ],
+  "xml": {
+    "tagAlias": "lowerCase"
+  }
+}
