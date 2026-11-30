@@ -23,7 +23,9 @@
 //         { "task": "Submit Draft", "as": "capturer", "decision": "submit", "data": { }, "comments": "ok",
 //           "alsoVisibleTo": ["capturer2"],                    // optional: other users who must see the same task (any-one)
 //           "notVisibleTo": ["approver"] },                    // optional
-//         { "task": "Consolidate", "as": "admin", "decision": "complete" }
+//         { "task": "Consolidate", "as": "admin", "decision": "complete" },
+//         { "task": "Draft", "as": "capturer", "decision": "submit", "decisionsFrom": "StartEvent_1" }  // optional: take the decisions from this schema element
+//                                                              // (bpmn id or name), e.g. a start event with a form; otherwise the exact task name, then a unique fuzzy match
 //       ],
 //       "expect": { "status": "Completed", "subStatus": 8 }    // or { "waitingOn": "Task name", "as": "user" }; subStatus = item value of the sub-status ref list
 //     }
@@ -53,11 +55,25 @@ const sc = JSON.parse(readFileSync(file, 'utf8'));
 
 // decision alias/label → uid per task name, from the schema that is deployed
 const { definitions } = await parse(readSchema(opt('--schema')));
+// Covers user tasks and start events that carry a form (a draft step is a start event with decisions).
 const decisionsByTask = new Map();
+const decisionsById = new Map();
 for (const { el } of flatten(definitions).all) {
-  if (el.$type !== 'bpmn:UserTask') continue;
-  const ds = ext(el, 'Shesha:UserTaskSettings')[0]?.userDecisions?.decision || [];
-  decisionsByTask.set(el.name, ds.map(d => ({ uid: d.uid, alias: d.alias, label: d.label })));
+  const settings = el.$type === 'bpmn:UserTask' ? ext(el, 'Shesha:UserTaskSettings')[0] : el.$type === 'bpmn:StartEvent' ? ext(el, 'Shesha:StartEventSettings')[0] : null;
+  if (!settings) continue;
+  const ds = (settings.userDecisions?.decision || []).map(d => ({ uid: d.uid, alias: d.alias, label: d.label }));
+  if (!ds.length) continue;
+  decisionsById.set(el.id, ds);
+  decisionsByTask.set(el.name || el.id, ds);
+}
+// Decisions for a step: "decisionsFrom" (element id or name) wins, then an exact task name, then a fuzzy name only when it is unambiguous.
+function decisionsFor(st) {
+  if (st.decisionsFrom) return decisionsById.get(st.decisionsFrom) || decisionsByTask.get(st.decisionsFrom) || { error: `decisionsFrom "${st.decisionsFrom}" matches no user task or form start event in the schema` };
+  if (decisionsByTask.has(st.task)) return decisionsByTask.get(st.task);
+  const hits = [...decisionsByTask.entries()].filter(([n]) => sameTask(n, st.task));
+  if (hits.length === 1) return hits[0][1];
+  if (hits.length > 1) return { error: `task "${st.task}" matches several schema elements (${hits.map(h => h[0]).join(', ')}); use the exact name or "decisionsFrom"` };
+  return [];
 }
 const WF = { 1: 'Draft', 2: 'InProgress', 3: 'Completed', 4: 'Cancelled', 5: 'Suspended' };
 
@@ -119,7 +135,8 @@ for (const p of sc.paths || []) {
       for (const other of st.alsoVisibleTo || []) if (!(await todos(id, other)).some(t => sameTask(t.actionText, st.task))) fail(`step ${i + 1}: "${other}" should also see "${st.task}"`);
       for (const other of st.notVisibleTo || []) if ((await todos(id, other)).some(t => sameTask(t.actionText, st.task))) fail(`step ${i + 1}: "${other}" must not see "${st.task}"`);
       if (st.checkOnly) { log.push(`step ${i + 1}: ${st.as} holds "${todo.actionText}"${st.count !== undefined ? ` (exactly ${st.count})` : ''}`); continue; }
-      const ds = decisionsByTask.get(st.task) || [...decisionsByTask.entries()].find(([n]) => sameTask(n, st.task))?.[1] || [];
+      const ds = decisionsFor(st);
+      if (ds.error) { fail(`step ${i + 1}: ${ds.error}`); break; }
       const d = ds.find(x => x.alias === st.decision || x.label === st.decision || x.uid === st.decision);
       if (!d) { fail(`step ${i + 1}: task "${st.task}" has no decision "${st.decision}" in the schema (${ds.map(x => x.alias || x.label).join(', ')})`); break; }
       await api('POST', '/api/services/SheshaWorkflow/Process/UserTaskComplete', { id, todoId: todo.id, decisionUid: d.uid, userComments: st.comments ?? `walk: ${st.decision}`, data: subst(st.data ?? null) }, st.as);

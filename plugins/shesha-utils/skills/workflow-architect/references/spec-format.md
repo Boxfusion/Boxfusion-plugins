@@ -4,6 +4,7 @@ The spec is **scratch input**. Write it to a temp directory, build, and delete i
 - **Never** save it next to project files, commit it, or present it as a workflow definition.
 - The BPMN XML that `build.mjs` produces is the deliverable. It goes into `WorkflowDefinition.WorkflowSchema` and is the single source of truth.
 - To change an existing workflow later, derive a fresh transient spec from its BPMN. Keep its element ids (`bpmnId`) and decision `uid`s.
+- **Change the source, not the output.** A rebuild regenerates the BPMN from the spec (or from the script that writes the spec) and silently reverts anything adjusted only in the BPMN or in a previously generated spec: class names, sub-status list names, uids. Make every change in the spec or its generator. If you hand-edit the BPMN, port the edit back before the next build, then diff the rebuilt BPMN against the previous one.
 
 ## Contents
 1. Top level
@@ -48,8 +49,8 @@ Every node has these common fields:
 | type | Fields |
 |---|---|
 | `startEvent` | Optional `form`, `decisions`, `alias`. Give it a form only when the draft is a workflow step; otherwise the first initiator task acts as the draft. |
-| `userTask` | `form`; `alias` (camelCase, the C# contract); `assignees[]` **or** `assigneeExpression`; `decisions[]`. Optional: `sendBack {allowByAssignee, allowToThisTask, subStatus}`, `sla {model: none, businessDays or calendarDays; days; reminderDaysBefore}`, `notifications {onAssignment, onCompletion}` (yes/no/inherited), `progress {show, trigger, sortOrder}`, `nameExpression`, `explicitUidExpression`, `allowReassign`, `multiInstance`. |
-| `serviceTask` | `class` (C# full type name); `module` (configurable module name, default `process.module`); `args` (object, serialised to JSON); optional `multiInstance`. |
+| `userTask` | `form`; `alias` (camelCase, the C# contract); `assignees[]` **or** `assigneeExpression`; `decisions[]`. Optional: `sendBack {allowByAssignee, allowToThisTask, subStatus}`, `sla {model: none, businessDays or calendarDays; days; reminderDaysBefore}`, `notifications {onAssignment, onCompletion}` (yes/no/inherited), `progress {show, trigger (default processStart, or taskStart when the task has assigneeExpression; processStart resolves the assignees when every instance starts), sortOrder}`, `nameExpression`, `explicitUidExpression`, `allowReassign`, `multiInstance`. |
+| `serviceTask` | `class` (C# full type name); `module` (configurable module name, default `process.module`); `args` (object, serialised to JSON); optional `multiInstance`. The designer's args form needs a configured form for `[ServiceTaskArguments]`; without one the task carries JSON `args` only. |
 | `scriptTask` | `script` (JS). |
 | `sendTask` | `notification`; `recipients[]` (`{type: initiator}`, `{type: person, personId}`, `{type: role, role: {module, name}}`) **or** `recipientsExpression` (JS with `recipientsBuilder`, e.g. `return recipientsBuilder.addPerson(id).build();`); optional `dataExpression`. |
 | `exclusiveGateway`, `inclusiveGateway`, `parallelGateway` | `name` is optional (a question for exclusive gateways, e.g. "Approved?"). |

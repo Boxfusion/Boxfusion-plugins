@@ -8,11 +8,14 @@ import { readSchema, parse, flatten, ext } from './lib/model.mjs';
 const args = process.argv.slice(2);
 const file = args.find(a => !a.startsWith('--') && !/^\d+$/.test(a));
 const opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
-if (!file) { console.error('usage: node validate.mjs <file.bpmn|file.json> [--json out.json] [--max-crossings N] [--require req.json] [--code-handled alias1,alias2]'); process.exit(2); }
+if (!file) { console.error('usage: node validate.mjs <file.bpmn|file.json> [--json out.json] [--max-crossings N] [--allow V2,V4,V6] [--require req.json] [--code-handled alias1,alias2]'); process.exit(2); }
 const maxCrossings = Number(opt('--max-crossings') ?? 0);
+// --allow V2,V4,V6: downgrade those visual checks from FAIL to WARN for a large process whose layout cannot satisfy them.
+// Record a one-line justification in the generation report. Only V-checks can be allowed.
+const allowed = new Set((opt('--allow') ?? '').split(',').map(s => s.trim().toUpperCase()).filter(s => /^V\d+$/.test(s)));
 
 const results = [];
-const add = (id, status, msg, refs = []) => results.push({ id, status, msg, refs });
+const add = (id, status, msg, refs = []) => results.push(status === 'FAIL' && allowed.has(id) ? { id, status: 'WARN', msg: `${msg} (allowed via --allow)`, refs } : { id, status, msg, refs });
 const PASS = (id, msg) => add(id, 'PASS', msg);
 
 const xml = readSchema(file);
@@ -117,6 +120,13 @@ for (const n of nodes) {
     if (!s.formId?.name) bad.push(`${n.id}: no form`);
     const a = s.assignees;
     if (!a || (!a.useExpression && !(a.assignee || []).length) || (a.useExpression && !String(a.expression || '').trim())) bad.push(`${n.id}: no assignees`);
+    if (a?.useExpression) {
+      // The engine evaluates assignee expressions of every processStart task when each instance starts (engine-evidence §10.2),
+      // so an expression that depends on data not set yet can fail or stall the start.
+      const pi = s.progressIndicatorSettings;
+      const atStart = !n.loopCharacteristics && !parentOf.get(n.id) && !String(s.explicitUidExpression || '').trim() && pi?.showOnIndicator !== false && String(pi?.showOnIndicator) !== 'false' && !/taskStart/i.test(pi?.inclusionTrigger || '');
+      if (atStart) warn.push(`${n.id}: assignee expression is evaluated when every instance STARTS (inclusionTrigger is processStart); set progress.trigger "taskStart" unless the expression is safe on a new instance`);
+    }
     for (const x of a?.assignee || []) {
       const v = x.roleId || x.personId || x.positionId || x.propertyPath;
       if (x.$type !== 'Shesha:UserTaskInitiatorAssignee' && !v) bad.push(`${n.id}: ${x.$type} without id/path`);
@@ -125,7 +135,7 @@ for (const n of nodes) {
         // WorkflowHelper.CreateProgressIndicatorItemsAsync (start of every instance) loads the static assignees of each user task
         // that is not itself multi-instance, has no explicitUidExpression and joins the progress indicator at process start.
         // A non-GUID id there throws "Unrecognized Guid format" and no instance can start.
-        const pi = ext(s, 'Shesha:UserTaskProgressIndicatorSettings')[0];
+        const pi = s.progressIndicatorSettings;
         const atStart = !n.loopCharacteristics && !String(s.explicitUidExpression || '').trim() && pi?.showOnIndicator !== false && String(pi?.showOnIndicator) !== 'false' && !/taskStart/i.test(pi?.inclusionTrigger || '');
         if (atStart) bad.push(`${n.id}: placeholder assignee "${v}" is resolved when every instance STARTS (progress indicator): the workflow cannot start until it is replaced with a real id`);
         else warn.push(`${n.id}: placeholder assignee "${v}" fails when the task is reached; replace it before running`);
@@ -184,7 +194,9 @@ const hasCond = f => { const c = condOf(f); if (!c) return false; return c.trans
   const seen = new Map();
   for (const [uid, { node, d }] of allDecisions) {
     if (d.alias && !camel.test(d.alias)) warn.push(`decision "${d.label}" alias "${d.alias}" not camelCase`);
-    if (!/^[A-Za-z0-9_-]{21}$/.test(uid)) warn.push(`decision uid "${uid}" is not a 21-char nanoid`);
+    // The designer generates 21-char nanoids. A readable identifier is also accepted: existing forms and scripts may hard-code
+    // such uids, and a live definition's uids must be preserved, not regenerated.
+    if (!/^[A-Za-z0-9_-]{21}$/.test(uid) && !/^[A-Za-z][A-Za-z0-9_-]{2,63}$/.test(uid)) warn.push(`decision uid "${uid}" is neither a 21-char nanoid nor a readable identifier (letters, digits, "_" and "-", starting with a letter)`);
   }
   for (const n of nodes) if (/Task$/.test(T(n)) && !n.name) warn.push(`${n.id} has no name`);
   warn.length ? add('C8', 'WARN', warn.join('; ')) : PASS('C8', 'naming conventions (camelCase aliases, nanoid uids, named tasks)');

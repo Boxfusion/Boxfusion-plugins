@@ -211,7 +211,7 @@ Delegates are resolved from the installed skill list. A delegate that is not ins
 |---|---|
 | `discover.mjs` | repo scan: classes, service tasks, completion/start/message code, expression helpers, handlers, packages, tests, pattern A/B/C |
 | `env-check.mjs` | which database/services the app would use; refuses non-local |
-| `backend.mjs` | local backend: list/versions/instances/roles/forms; guarded create/new-version/update-schema/publish |
+| `backend.mjs` | local backend: list/versions/instances/roles/forms; guarded create (`--set` for definition-class properties)/new-version/update-schema/publish/delete (Draft without instances) |
 | `inventory.mjs` / `xaml-inventory.mjs` | business-level summary of a brief, draw.io, BPMN / legacy XAML |
 | `compare.mjs` | gap table between two sources; `--coverage` gate (COV) |
 | `build.mjs` | spec → BPMN with layout; pins newly generated decision uids back into the spec and prints them |
@@ -220,8 +220,8 @@ Delegates are resolved from the installed skill list. A delegate that is not ins
 | `relayout.mjs` | rebuild the DI of an existing schema |
 | `assignments.mjs` | assignment matrix draft + no-assignee / placeholder checks |
 | `version-diff.mjs` | old vs new schema: id/uid/alias/message changes → running-instance risk |
-| `forms-check.mjs` | every task's form exists and is bound to this definition and task; decision uids in scripts exist and every decision is sent; script lint (CRUD verb, `{{…}}` in URLs); near-duplicate task forms and decision controls above inputs (WARN) |
-| `walk.mjs` | execute workflow paths on the local backend and assert tasks, assignees, statuses and sub-statuses; `definitionId` walks a Draft; `modelOf` + `{{model}}` for definitions that create their Model; `call` steps for action endpoints |
+| `forms-check.mjs` | every task's form exists (Draft/Ready forms are found and flagged, not "not found") and is bound to this definition and task; decision uids in scripts exist and every decision is sent; script lint (CRUD verb, `{{…}}` in URLs); near-duplicate task forms and decision controls above inputs (WARN) |
+| `walk.mjs` | execute workflow paths on the local backend and assert tasks, assignees, statuses and sub-statuses; `definitionId` walks a Draft; `decisionsFrom` picks the decisions of a form start event or an ambiguous task name; `modelOf` + `{{model}}` for definitions that create their Model; `call` steps for action endpoints |
 | `ui-walk.mjs` | Playwright: start from "Create New" (or `definitionId`: API start of a Draft), open every task in the portal, fill forms by label, click decisions; fails on any UI or API error |
 | `seed.mjs` | idempotent synthetic test data (users, role appointments, domain records, file uploads) on a local backend; reports per record and continues past failures |
 

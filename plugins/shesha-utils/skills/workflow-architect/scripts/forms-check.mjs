@@ -39,7 +39,8 @@ for (const { el } of all) {
 }
 
 // ---- form sources ----
-const forms = new Map(); // "module/name" → markup string
+const forms = new Map(); // "module/name" → { v, status?, markup, src }
+const VERSION_STATUS = { 1: 'Draft', 2: 'Ready', 3: 'Live', 4: 'Cancelled', 5: 'Retired' };
 const key = (m, n) => `${m}/${n}`.toLowerCase();
 let sources = [];
 if (opt('--packages')) {
@@ -58,13 +59,22 @@ if (opt('--backend')) {
   const getForm = async f => {
     if (!f?.module || !f?.name || forms.has(key(f.module, f.name))) return;
     const r = await fetch(`${base}/api/services/Shesha/FormConfiguration/GetByName?module=${encodeURIComponent(f.module)}&name=${encodeURIComponent(f.name)}`, { headers: { Authorization: `Bearer ${token}` } });
-    if (r.ok) { const j = await r.json(); forms.set(key(f.module, f.name), { v: j.result?.versionNo, markup: String(j.result?.markup || ''), src: 'backend' }); }
+    if (r.ok) { const j = await r.json(); forms.set(key(f.module, f.name), { v: j.result?.versionNo, markup: String(j.result?.markup || ''), src: 'backend' }); return; }
+    // GetByName only returns a published form. A form that exists only as Draft/Ready has no such answer: look up its latest
+    // version (any status) and load it by id, so it is checked and reported with its status instead of as "not found".
+    const filter = JSON.stringify({ and: [{ '==': [{ var: 'isLast' }, true] }, { '==': [{ var: 'module.name' }, f.module] }, { '==': [{ var: 'name' }, f.name] }] });
+    const l = await fetch(`${base}/api/services/Shesha/FormConfiguration/GetAll?MaxResultCount=1&Filter=${encodeURIComponent(filter)}`, { headers: { Authorization: `Bearer ${token}` } });
+    const item = l.ok ? (await l.json()).result?.items?.[0] : null;
+    if (!item?.id) return;
+    const g = await fetch(`${base}/api/services/Shesha/FormConfiguration/Get?id=${encodeURIComponent(item.id)}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (g.ok) { const j = await g.json(); forms.set(key(f.module, f.name), { v: j.result?.versionNo ?? item.versionNo, status: VERSION_STATUS[item.versionStatus] || item.versionStatus, markup: String(j.result?.markup || ''), src: 'backend' }); }
   };
   for (const f of [...tasks.map(t => t.form), detailsForm]) await getForm(f);
   // one level of embedded subforms, so their existence can be reported
   for (const f of [...forms.values()]) for (const sf of subFormRefs(f.markup)) await getForm(sf);
 }
 const checked = sources.length > 0;
+const isLive = f => f.status === undefined || f.status === 'Live' || f.status === 3;
 
 // Components in document order (depth first). A component is an object with a string `type` and an `id`.
 function components(markup) {
@@ -109,7 +119,8 @@ for (const t of tasks) {
   if (checked) {
     const f = forms.get(key(t.form.module, t.form.name));
     if (!f) { add('FAIL', `${t.name}: form ${row.form} not found in ${sources.join(' + ')}`); row.exists = 'missing'; rows.push(row); continue; }
-    row.exists = `v${f.v ?? '?'}`;
+    row.exists = `v${f.v ?? '?'}${isLive(f) ? '' : ` ${f.status}`}`;
+    if (!isLive(f)) add('WARN', `${t.name}: form ${row.form} exists only as ${f.status} (v${f.v ?? '?'}); publish it before running the workflow`);
     // Task and details pages open the form with the WORKFLOW INSTANCE id: the form must be bound to the workflow instance
     // type and read the item through model.*. A form bound to the item entity (e.g. Report) loads the wrong id and fails.
     const mt = (() => { try { const m = JSON.parse(f.markup).formSettings?.modelType; return typeof m === 'string' ? m : m ? `${m.module}.${m.name}` : ''; } catch { return ''; } })();

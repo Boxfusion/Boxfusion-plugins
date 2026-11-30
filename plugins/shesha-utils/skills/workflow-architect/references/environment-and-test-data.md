@@ -54,6 +54,10 @@ node <skill>/scripts/env-check.mjs <repo-or-worktree> [--environment Development
 | Developer's backend already running from the worktree (Visual Studio holds the DLLs) | build to a separate folder (`dotnet build <Web.Host.csproj> -o <tmp>/host`), run that build on another port with the same local catalogue, and run a portal on another port against it. Tell the developer to rebuild in Visual Studio to get the same code on their own instance. |
 | Configuration the sandbox lacks (forms of the module) | copy Live forms from the developer's local dev database (read-only query of `Frwk_FormConfigurations` + `Frwk_ConfigurationItems`), then Create → UpdateMarkup → publish through the form API; or the admin portal's export/import |
 
+**Slow or hung requests.** `backend.mjs create` / `update-schema`, `Process/Start` and `UserTaskComplete` can take 1-2 minutes, and hang outright when the backend already has stuck requests. Set an explicit timeout on these calls instead of waiting indefinitely. A hung call is cured by restarting the backend, not by retrying against it. After the restart, retry once. If it hangs again on the same process, suspect the process design rather than the environment: a large process with many return loops can make the engine's progress-indicator path enumeration effectively endless, and wrapping the process body in one embedded subProcess avoided it in one case.
+
+**Portal task links.** Observed on one project's portal: a user-task page opened without the todo id in its URL rendered blank, and the details call failed with `UserTaskDetails?todoId=null` (400). Portals differ, so confirm the task URL pattern on the project at hand. `ui-walk.mjs` builds it from the scenario's `taskPath` (default `/shesha/workflow-action?id={id}&todoid={todo}`, the todo id coming from `Process/MyActiveTodoItems`). Set `taskPath` when the portal differs, and any hand-written helper must pass the todo id too.
+
 Backend credentials for the skill's scripts come from `WA_BACKEND_USER` / `WA_BACKEND_PASSWORD`, set in the session by the developer. They are never written into files.
 
 ## 4. Synthetic test data

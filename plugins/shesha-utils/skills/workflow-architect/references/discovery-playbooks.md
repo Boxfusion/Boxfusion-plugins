@@ -88,6 +88,7 @@ Record every source in the **evidence register** (transient):
    - start triggers;
    - jobs;
    - tests;
+   - data access inside app services, managers and helpers: search every way the code reads or writes data, not one pattern. Include `IRepository<`, `IDynamicRepository`, `.GetAll()`, `GetAllList`/`GetAllListAsync`, `.Query`/`.Where`, `ToListAsync`, `FirstOrDefault(Async)`, `GetAsync`/`InsertAsync`/`UpdateAsync`, and raw SQL (`ISession`, `CreateSQLQuery`, `ExecuteSql`). A narrow pattern list produces a confident but incomplete audit;
    - the definition class's `CreateInstance()`: if it creates the Model, task data must carry `model.id` (engine-evidence E14; walk `modelOf`);
    - service tasks: the model properties each one reads. These are the preconditions the walk data must satisfy.
 6. **Forms as they are now:** run `forms-check.mjs <live schema> --backend <url>` **in discovery**, not only in Stage 5. It maps the uids hard-coded in form scripts to tasks, finds decisions no script sends, and lints scripts for the wrong CRUD verb (`Crud/Update` is PUT-only) and unresolved `{{…}}` in URLs. Every FAIL in an existing form is a finding: a broken save there corrupts the data your design relies on.

@@ -54,10 +54,10 @@ for (const { el, parent } of all) {
   if (el.$type !== 'bpmn:UserTask') continue;
   const s = ext(el, 'Shesha:UserTaskSettings')[0];
   const as = s?.assignees;
-  const pi = s && ext(s, 'Shesha:UserTaskProgressIndicatorSettings')[0];
+  const pi = s?.progressIndicatorSettings;
   const multi = !!el.loopCharacteristics || !!parent?.loopCharacteristics;
   const atStart = !el.loopCharacteristics && !parent && !String(s?.explicitUidExpression || '').trim() && String(pi?.showOnIndicator) !== 'false' && !/taskStart/i.test(pi?.inclusionTrigger || '');
-  const reassign = s && ext(s, 'Shesha:UserTaskReassignSettings')[0];
+  const reassign = s?.reassignSettings;
   const row = { task: el.name || el.id, id: el.id, mechanism: '', source: '', resolution: '', multiple: '', reassign: reassign?.allowReassignByAssignee ? 'UI: assignee may reassign (not enforced server-side)' : 'not offered', delegation: 'not supported by the framework', fallback: '(state in design)', notes: [] };
   if (as?.useExpression) {
     const expr = String(as.expression || '');
