@@ -111,7 +111,7 @@ Generate workflow artifacts for a Shesha/.NET/ABP/NHibernate application based o
 | `[DiscriminatorValue("slug")]` | Definition |
 | `[ServiceTaskArguments("slug")]` | Typed-args service task class |
 | `[Display(Name, Description)]` | Definition, Service Task |
-| `[Migration(YYYYMMDDHHmmss)]` | Migration class |
+| `[Migration(YYYYMMDDHHmmss)]` | Migration class (number from the `shesha-migrations` skill script, never rounded) |
 
 ### Service task method signature
 
