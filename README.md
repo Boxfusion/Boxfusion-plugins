@@ -262,6 +262,7 @@ We welcome contributions from the community! Here's how you can help:
             ├── migrate-chatbot-to-flows/
             ├── run-integration-tests/
             ├── shesha-access-control/
+            ├── shesha-migrations/
             ├── shesha-project-setup/
             ├── shesha-skill-creator/
             ├── skill-creator/

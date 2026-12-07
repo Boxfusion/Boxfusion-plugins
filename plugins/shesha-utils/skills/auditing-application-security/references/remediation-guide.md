@@ -75,9 +75,10 @@ holding either. To require both, write the second check in the method body.
 out including administrators. Create it in a migration, then grant it to a role:
 
 ```csharp
-// In the module's Migrations/ folder, e.g. M20260901120000.cs
-[Migration(20260901120000)]
-public class M20260901120000 : Migration
+// In the module's Migrations/ folder as M{Number}.cs. Generate {Number} with the
+// shesha-migrations skill script (real UTC seconds, never rounded).
+[Migration({Number})]
+public class M{Number} : Migration
 {
     public override void Up()
     {

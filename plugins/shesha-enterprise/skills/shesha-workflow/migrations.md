@@ -4,6 +4,8 @@ FluentMigrator migrations for workflow tables. Always generate alongside a new I
 
 **File:** `M{YYYYMMDDHHmmss}.cs` in `Migrations/`
 
+**Migration number:** generate it with the `shesha-migrations` skill (shesha-utils plugin), which uses the real UTC time to the second and checks the repo for clashes. Never round it or reuse an example number; other modules on the same client database share one `VersionInfo` table.
+
 ## (a) Basic workflow tables
 
 Minimum migration for any new workflow — creates both tables and links to the workflow engine's base tables.

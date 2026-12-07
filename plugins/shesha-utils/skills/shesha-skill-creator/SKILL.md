@@ -80,7 +80,7 @@ Read the referenced code and extract patterns using this Shesha-specific checkli
 
 - [ ] Domain project: `Domain/{EntityNamePlural}/{Entity}.cs`
 - [ ] Application project: `Services/{EntityNamePlural}/`, `Workflows/`, `Jobs/`
-- [ ] Migration location: `Migrations/M{timestamp}.cs`
+- [ ] Migration location: `Migrations/M{timestamp}.cs` (generated skills must point to the `shesha-migrations` skill for the number)
 - [ ] Namespace conventions matching folder structure
 
 #### Record for each artifact type found:

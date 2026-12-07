@@ -646,6 +646,7 @@ namespace {ModuleName}.Domain.Migrations
     /// every environment converges on the same permission catalog without a manual pass per
     /// environment.
     /// </summary>
+    // Number: generate with the shesha-migrations skill script (real UTC seconds, never rounded).
     [Migration({yyyyMMddHHmmss})]
     public class M{yyyyMMddHHmmss} : OneWayMigration
     {
