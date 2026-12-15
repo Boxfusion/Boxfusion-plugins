@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Dictionary</title>
+<style>
+  :root { --bg:#fff; --side:#f8f9fd; --panel:#fff; --text:#2b3045; --muted:#6b7392; --line:#e6e9f4; --accent:#4361ee; --chip:#eef1ff; --warn:#9a5b00; --ok:#1a7f4b; --bad:#b42318; --code:#f1f3fb; --shadow:0 1px 2px rgba(30,40,90,.06); }
+  :root[data-theme="dark"] { --bg:#12161f; --side:#171c27; --panel:#1b212e; --text:#e6e9f2; --muted:#98a1ba; --line:#2a3245; --accent:#8da2ff; --chip:#242c40; --warn:#e0a24a; --ok:#4cc38a; --bad:#ff7b6e; --code:#252d3f; --shadow:none; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#12161f; --side:#171c27; --panel:#1b212e; --text:#e6e9f2; --muted:#98a1ba; --line:#2a3245; --accent:#8da2ff; --chip:#242c40; --warn:#e0a24a; --ok:#4cc38a; --bad:#ff7b6e; --code:#252d3f; --shadow:none; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.55 "IBM Plex Sans",system-ui,Segoe UI,sans-serif; height:100vh; display:flex; }
+  #side { width:250px; flex:none; background:var(--side); border-right:1px solid var(--line); display:flex; flex-direction:column; padding:18px 0; overflow:auto; }
+  .brand { display:flex; align-items:center; gap:10px; padding:0 22px 16px; font-size:18px; font-weight:600; letter-spacing:-.01em; }
+  .logo { width:26px; height:26px; position:relative; flex:none; }
+  .logo::before,.logo::after { content:""; position:absolute; border-radius:5px; background:var(--accent); }
+  .logo::before { inset:0 8px 8px 0; }
+  .logo::after { inset:8px 0 0 8px; opacity:.3; }
+  #proj { margin:0 16px 10px; width:calc(100% - 32px); }
+  .group { padding:14px 22px 6px; font-size:11px; font-weight:600; letter-spacing:.08em; color:var(--muted); text-transform:uppercase; }
+  nav { display:flex; flex-direction:column; }
+  nav button { font:inherit; text-align:left; display:flex; align-items:center; color:var(--accent); background:none; border:0; border-left:3px solid transparent; padding:8px 22px 8px 19px; cursor:pointer; }
+  nav button:hover { background:var(--chip); }
+  nav button.on { background:var(--panel); border-left-color:var(--accent); font-weight:600; }
+  nav .n { margin-left:auto; font-size:11px; background:var(--chip); color:var(--muted); border-radius:10px; padding:0 8px; }
+  nav button.sub { padding-left:42px; font-size:13px; }
+  nav button.ghead { padding:12px 22px 6px; border-left-color:transparent; font-size:11px; font-weight:600; letter-spacing:.08em; color:var(--muted); text-transform:uppercase; }
+  nav button.ghead:hover { background:none; color:var(--text); }
+  .chev { width:16px; font-size:12px; }
+  #menu { margin-right:auto; font:inherit; font-size:18px; color:var(--text); background:none; border:1px solid var(--line); border-radius:8px; width:36px; height:34px; cursor:pointer; }
+  body.nohide #side { display:none; }
+  @keyframes dg-spin { to { transform:rotate(360deg); } }
+  @keyframes dg-slide { from { background-position:-40% 0; } to { background-position:140% 0; } }
+  .btn.busy { pointer-events:none; opacity:.9; background:var(--chip); }
+  .btn.busy::before { content:""; display:inline-block; width:10px; height:10px; margin-right:7px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; vertical-align:-1px; animation:dg-spin .7s linear infinite; }
+  #loadbar { height:3px; flex:none; visibility:hidden; background:linear-gradient(90deg,transparent,var(--accent),transparent) no-repeat; background-size:40% 100%; animation:dg-slide 1.1s ease-in-out infinite; }
+  body.loading #loadbar { visibility:visible; }
+  @media (prefers-reduced-motion: reduce) { .btn.busy::before, #loadbar { animation-duration:2.4s; } }
+  .foot-actions { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  #refreshnote { font-size:12px; margin-bottom:6px; }
+  #foot { margin-top:auto; padding:14px 22px 0; color:var(--muted); font-size:12px; }
+  #shell { flex:1; display:flex; flex-direction:column; min-width:0; }
+  header { display:flex; gap:10px; align-items:center; justify-content:flex-end; padding:12px 24px; border-bottom:1px solid var(--line); }
+  select,input { font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px 12px; }
+  #q { flex:1; max-width:460px; min-width:0; border-radius:20px; padding-left:36px; background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%239aa3c0' stroke-width='2'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 4 4'/%3E%3C/svg%3E") 12px center no-repeat; }
+  #q:focus,select:focus { outline:2px solid var(--accent); outline-offset:-1px; }
+  #theme { font:inherit; color:var(--text); background:none; border:1px solid var(--line); border-radius:50%; width:34px; height:34px; cursor:pointer; }
+  #top { position:fixed; right:22px; bottom:22px; width:40px; height:40px; border-radius:50%; border:0; background:var(--accent); color:#fff; font-size:18px; cursor:pointer; box-shadow:0 4px 12px rgba(40,60,160,.35); }
+  main { flex:1; display:grid; grid-template-columns:minmax(240px,30%) 1fr; min-height:0; overflow:auto; }
+  main.single { grid-template-columns:1fr; }
+  #list { overflow:auto; border-right:1px solid var(--line); }
+  #detail { overflow:auto; padding:22px 32px; max-width:1100px; }
+  .row { padding:8px 12px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .row:hover,.row.sel { background:var(--chip); }
+  .row.sel { box-shadow:inset 3px 0 0 var(--accent); }
+  .row small { display:block; color:var(--muted); }
+  h2 { margin:0 0 4px; font-size:22px; font-weight:600; letter-spacing:-.01em; }
+  h3 { margin:18px 0 6px; font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+  .sum { color:var(--muted); margin:0 0 6px; }
+  .chip { display:inline-block; background:var(--chip); color:var(--accent); border-radius:10px; padding:1px 9px; margin:2px 4px 2px 0; cursor:pointer; font-size:13px; }
+  .tag.lim { color:var(--accent); }
+  .tag.flag { color:var(--ok); }
+  .tag.priv { color:var(--warn); }
+  .tag { display:inline-block; background:var(--chip); color:var(--muted); border-radius:10px; padding:0 8px; margin:2px 4px 2px 0; font-size:12px; }
+  table { border-collapse:collapse; width:100%; margin:6px 0 12px; }
+  td,th { padding:5px 8px 5px 0; border-bottom:1px solid var(--line); vertical-align:top; text-align:left; }
+  th { color:var(--muted); font-weight:600; font-size:12px; }
+  td.t { color:var(--muted); white-space:nowrap; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:10px; box-shadow:var(--shadow); }
+  .card .top { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .grow { flex:1; }
+  .src { color:var(--warn); font-size:12px; }
+  .risk { font-size:11px; border-radius:8px; padding:0 8px; border:1px solid currentColor; }
+  .risk.read-only { color:var(--ok); } .risk.modifies { color:var(--warn); } .risk.destructive { color:var(--bad); }
+  .btn { font:inherit; font-size:12px; color:var(--accent); background:none; border:1px solid var(--accent); border-radius:6px; padding:3px 12px; cursor:pointer; text-decoration:none; }
+  .btn:hover { background:var(--chip); }
+  .env h2 { margin-top:18px; }
+  a { color:var(--accent); }
+  code { background:var(--code); border-radius:4px; padding:0 4px; font-size:13px; }
+  pre { background:var(--code); border-radius:6px; padding:8px 10px; overflow:auto; }
+  blockquote { margin:8px 0; padding:4px 12px; border-left:3px solid var(--accent); color:var(--muted); }
+  .md h1,.md h2,.md h3,.md h4 { text-transform:none; letter-spacing:0; color:var(--text); }
+  .md h1 { font-size:20px; } .md h2 { font-size:17px; margin-top:20px; } .md h3 { font-size:15px; } .md h4 { font-size:14px; }
+  .diagram { overflow:auto; border:1px solid var(--line); border-radius:10px; background:var(--panel); padding:8px; margin:10px 0; }
+  .diagram svg { display:block; font:12.5px/1 "IBM Plex Sans",system-ui,sans-serif; }
+  .diagram details { margin-top:6px; font-size:12px; color:var(--muted); }
+  .dg-edge { fill:none; stroke:var(--muted); stroke-opacity:.5; stroke-width:1.3; transition:stroke-opacity .15s; }
+  .dg-node rect, .dg-node polygon { fill:var(--bg); stroke:var(--line); stroke-width:1.2; }
+  .dg-node.root rect, .dg-node.root polygon { stroke:var(--accent); }
+  .dg-node text { fill:var(--text); }
+  .dg-class line { stroke:var(--line); }
+  .dg-node text.dg-title { font-weight:600; }
+  .dg-node text.dg-member { font-size:11.5px; fill:var(--muted); }
+  .dg-node text.dg-stereo { font-size:10.5px; font-style:italic; fill:var(--muted); }
+  .dg-label { fill:var(--muted); font-size:11px; }
+  .diagram.focus .dg-edge { stroke-opacity:.1; }
+  .diagram.focus .dg-edge.hit { stroke:var(--accent); stroke-opacity:1; stroke-width:2; }
+  .diagram.focus .dg-node { opacity:.3; }
+  .diagram.focus .dg-node.hit { opacity:1; }
+  .diagram.focus .dg-node.hit rect, .diagram.focus .dg-node.hit polygon { fill:var(--chip); stroke:var(--accent); }
+  mark { background:#ffe58a; color:#000; border-radius:2px; }
+  .empty { color:var(--muted); padding:20px; }
+  .note { color:var(--muted); font-size:12px; margin:0 0 10px; }
+  @media (max-width:860px) { body { flex-direction:column; height:auto; min-height:100vh; } #side { width:auto; max-height:46vh; } #detail { max-width:none; padding:16px; } }
+  @media (max-width:700px) { main { grid-template-columns:1fr; } #list { max-height:35vh; border-right:0; border-bottom:1px solid var(--line); } }
+</style>
+</head>
+<body>
+<aside id="side">
+  <div class="brand"><span class="logo"></span>Project Dictionary</div>
+  <div class="group">Project</div>
+  <select id="proj" title="Project" aria-label="Project"></select>
+  <nav id="tabs"></nav>
+  <div id="foot"></div>
+</aside>
+<div id="shell">
+  <header>
+    <button id="menu" title="Show / hide the sidebar" aria-label="Show or hide the sidebar">&#9776;</button>
+    <input id="q" type="search" aria-label="Search" placeholder="Search this tab ( / to focus, Esc to clear )" autocomplete="off">
+    <button id="theme" title="Switch light / dark" aria-label="Switch light or dark">&#9680;</button>
+  </header>
+  <div id="loadbar"></div>
+  <main id="main"><div id="list"></div><div id="detail"></div></main>
+</div>
+<button id="top" title="Back to top" aria-label="Back to top">&#8593;</button>
+<script>
+const DATA = /*__DATA__*/null;
+const TABS = ["Entities", "Rules", "Wiki", "Scripts", "Environments", "Navigation", "Links"];
+const TAB_GROUPS = [["Browse", ["Entities", "Rules", "Wiki", "Links"]], ["Operate", ["Scripts", "Environments", "Navigation"]]];
+const SPLIT_TABS = ["Entities", "Wiki"];
+const state = { project: "", tab: "Entities", sub: "tables", query: "", entity: "", reflist: "", attribute: "", job: "", wiki: "", collapsed: [] };
+const SUBS = [["tables", "Tables"], ["views", "Views"], ["reflists", "Reference lists"], ["attributes", "Attributes"], ["jobs", "Background jobs"]];
+const LAYOUT_KEY = "dictionary-layout";
+
+/** Remember folded groups and the hidden sidebar in this browser (optional; storage may be unavailable). */
+const saveLayout = () => {
+  try { localStorage.setItem(LAYOUT_KEY, JSON.stringify({ collapsed: state.collapsed, hidden: document.body.classList.contains("nohide") })); } catch { /* not saved */ }
+};
+
+/** Restore the saved layout. */
+const loadLayout = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? "{}");
+    state.collapsed = Array.isArray(saved.collapsed) ? saved.collapsed : [];
+    document.body.classList.toggle("nohide", saved.hidden === true);
+  } catch { /* defaults */ }
+};
+const $ = (id) => document.getElementById(id);
+
+/** Escape text for safe insertion into HTML. */
+const esc = (text) => String(text ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/** Highlight the current query inside text (escaped first). */
+const hi = (text) => {
+  const safe = esc(text);
+  if (!state.query) return safe;
+  const pattern = state.query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return safe.replace(new RegExp(`(${pattern})`, "ig"), "<mark>$1</mark>");
+};
+
+const EMPTY_PROJECT = { entities: [], reflists: [], jobs: [], rules: [], links: [], wiki: [], config: {} };
+const current = () => DATA.projects[state.project] ?? EMPTY_PROJECT;
+const vaultEnvs = () => DATA.vault.projects[state.project]?.envs ?? {};
+const matches = (...parts) => !state.query || parts.join(" ").toLowerCase().includes(state.query.toLowerCase());
+const chip = (name) => `<span class="chip" data-go="${esc(name)}">${esc(name)}</span>`;
+const pageUrl = (rule) => (/^https?:/i.test(rule.page) ? rule.page : `${rule.site}${rule.page ?? ""}`);
+
+/** Rules whose scope belongs to the selected project (or has no scope). */
+const projectRules = () => DATA.navigation.filter((r) => !r.scope || r.scope.startsWith(`${state.project}/`));
+
+/** ---------- filtered data per tab ---------- */
+const entityMatch = (e) => matches(e.name, e.friendlyName, e.summary, e.module, e.properties.map((p) => `${p.name} ${p.type} ${p.doc} ${(p.limits ?? []).join(" ")} ${(p.flags ?? []).join(" ")}`).join(" "));
+const isView = (e) => e.kind === "view";
+const entityHits = () => current().entities.filter((e) => entityMatch(e) && isView(e) === (state.sub === "views"));
+const kindCount = (view) => current().entities.filter((e) => entityMatch(e) && isView(e) === view).length;
+const reflistHits = () => (current().reflists ?? []).filter((r) => matches(r.name, r.listName, r.module, r.summary, r.items.map((i) => `${i.name} ${i.label} ${i.doc}`).join(" ")));
+
+/** Every limit and flag used by entities and fields, with where it is used. */
+const attributeIndex = () => {
+  const index = {};
+  const add = (label, hit) => { (index[label] ??= []).push(hit); };
+  current().entities.forEach((e) => {
+    (e.flags ?? []).forEach((f) => add(`entity: ${f}`, { entity: e.name, field: "" }));
+    e.properties.forEach((p) => [...(p.limits ?? []), ...(p.flags ?? [])].forEach((label) => add(label, { entity: e.name, field: p.name })));
+  });
+  return index;
+};
+const attributeHits = () => Object.entries(attributeIndex())
+  .filter(([label, hits]) => matches(label, hits.map((h) => `${h.entity} ${h.field}`).join(" ")))
+  .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+const jobHits = () => (current().jobs ?? []).filter((j) => matches(j.name, j.kind, j.schedule, j.summary, j.entities.join(" "), j.triggers.map((t) => `${t.source} ${t.entities.join(" ")} ${t.via}`).join(" ")));
+const SUB_COUNTS = { jobs: () => jobHits().length, tables: () => kindCount(false), views: () => kindCount(true), reflists: () => reflistHits().length, attributes: () => attributeHits().length };
+const ruleHits = () => current().rules.filter((r) => matches(r.title, r.text, r.source, r.entities.join(" ")));
+const wikiHits = () => current().wiki.filter((p) => matches(p.title, p.section, p.text));
+const linkHits = () => current().links.filter((l) => matches(l.title, l.url, l.note));
+const navHits = () => projectRules().filter((r) => matches(r.name, r.label, r.site, r.username, r.role, r.page, r.scope));
+const SHARED_PROJECT = "general";
+/** Scripts of the selected project plus the shared ones that are not tied to any project. */
+const scriptHits = () => [...new Set([state.project, SHARED_PROJECT])].flatMap((project) =>
+  Object.entries(DATA.vault.projects[project]?.envs ?? {}).flatMap(([env, info]) =>
+    info.scripts.filter((s) => matches(env, s.name, s.description, s.tags.join(" "), s.risk)).map((s) => ({ project, env, ...s }))));
+const envHits = () => Object.entries(vaultEnvs()).filter(([env, info]) => matches(env, info.url, info.notes));
+
+const COUNTS = {
+  Entities: () => kindCount(false) + kindCount(true), Rules: () => ruleHits().length, Wiki: () => wikiHits().length,
+  Scripts: () => scriptHits().length, Environments: () => envHits().length, Navigation: () => navHits().length, Links: () => linkHits().length,
+};
+
+/** ---------- markdown (small subset: headings, tables, lists, quotes, code, bold, links) ---------- */
+const wikiByPath = () => Object.fromEntries(current().wiki.map((p) => [p.path.toLowerCase(), p]));
+
+/** Render a markdown link: external opens a tab, internal jumps to the wiki page. */
+const mdLink = (label, href) => {
+  if (/^https?:/i.test(href)) return `<a href="${href}" target="_blank" rel="noopener">${label}</a>`;
+  const target = wikiByPath()[decodeURIComponent(href.replace(/&amp;/g, "&")).replace(/^\//, "").toLowerCase()];
+  return target ? `<a href="#" data-wiki="${esc(target.path)}">${label}</a>` : label;
+};
+
+/** Inline markdown: code (entity names become chips), bold, links. */
+const inline = (raw) => {
+  const names = new Set(current().entities.map((e) => e.name));
+  return esc(raw.replace(/&nbsp;/g, " "))
+    .replace(/`([^`]+)`/g, (_, code) => (names.has(code) ? chip(code) : `<code>${code}</code>`))
+    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) => mdLink(label, href));
+};
+
+const splitRow = (line) => line.trim().replace(/^\||\|$/g, "").replace(/\\\|/g, "\u0001").split("|").map((c) => c.replace(/\u0001/g, "|").trim());
+const isTableSep = (line) => /^\s*\|[\s:|-]+\|\s*$/.test(line ?? "");
+const startsBlock = (line) => /^(#{1,4}\s|\s*[-*]\s|\s*\d+\.\s|>|```|:::|\s*\|)/.test(line) || line.trim() === "---";
+
+/** Consume consecutive lines while the predicate holds; returns [lines, nextIndex]. */
+const take = (lines, from, predicate) => {
+  let i = from;
+  while (i < lines.length && predicate(lines[i])) i += 1;
+  return [lines.slice(from, i), i];
+};
+
+/** ---------- diagrams: a small flow-chart renderer for the mermaid graphs in the wiki (offline, no library) ---------- */
+const ARROW_SPLIT = /(\s*(?:--\s*"[^"]*"\s*-->|--\s+[^-|"<>]+?\s+-->|-->|==>|-\.->|---)\s*(?:\|[^|]*\|)?\s*)/;
+const arrowLabel = (token) => ((token.match(/--\s*"([^"]*)"\s*-->/) ?? token.match(/--\s+([^-|"<>]+?)\s+-->/) ?? token.match(/\|([^|]*)\|/) ?? [])[1] ?? "").trim();
+const NODE_EXPR = /^\s*([A-Za-z0-9_]+)\s*(?:\[\(?([^\]]*?)\)?\]|\(\(?([^)]*?)\)?\)|\{([^}]*)\})?\s*;?\s*$/;
+const SKIP_LINE = /^(subgraph|end\b|classDef|class\b|style|linkStyle|click|%%)/;
+const NODE_H = 36;
+const CHAR_W = 7;
+
+const CLASS_REL = /^(\w+)\s+(?:"([^"]*)"\s+)?(<\|--|--\|>|\*--|o--|-->|<--|\.\.>|--)\s+(?:"([^"]*)"\s+)?(\w+)(?:\s*:\s*(.+))?$/;
+const LINE_H = 16;
+const CLASS_HEAD_H = 32;
+const STEREOTYPE_H = 12;
+
+/** Parse the lines of a mermaid classDiagram into class boxes (with members) and relations. */
+const parseClassDiagram = (lines) => {
+  const classes = new Map();
+  const edges = [];
+  const ensure = (id) => {
+    if (!classes.has(id)) classes.set(id, { id, label: id, shape: "class", lines: [], stereotype: "" });
+    return classes.get(id);
+  };
+  let open = null;
+  lines.slice(1).forEach((line) => {
+    if (open) {
+      const stereotype = line.match(/^<<(.+)>>$/);
+      if (line === "}") open = null;
+      else if (stereotype) open.stereotype = stereotype[1];
+      else open.lines.push(line.replace(/^[+\-#]/, "").replace(/~([^~]*)~/g, "<$1>"));
+      return;
+    }
+    const decl = line.match(/^class\s+(\w+)\s*(\{)?\s*$/);
+    if (decl) { const box = ensure(decl[1]); if (decl[2]) open = box; return; }
+    const rel = line.match(CLASS_REL);
+    if (!rel) return;
+    const [, left, , arrow, rightMultiplicity, right, label] = rel;
+    ensure(left); ensure(right);
+    const inherit = arrow === "<|--" || arrow === "--|>";
+    const reversed = arrow === "--|>" || arrow === "<--";
+    const text = `${rightMultiplicity ? `${rightMultiplicity} ` : ""}${label ?? ""}`.trim();
+    edges.push({ from: reversed ? right : left, to: reversed ? left : right, label: inherit ? "" : text, kind: inherit ? "inherit" : "link" });
+  });
+  return classes.size ? { dir: "TD", nodes: [...classes.values()], edges } : null;
+};
+
+/** Width and height of one node: a plain box, or a class box that grows with its members. */
+const nodeSize = (n) => {
+  if (n.shape !== "class") return { w: Math.max(96, n.label.length * CHAR_W + 28), h: NODE_H };
+  const longest = Math.max(n.label.length, ...n.lines.map((l) => l.length));
+  const head = CLASS_HEAD_H + (n.stereotype ? STEREOTYPE_H : 0);
+  return { w: Math.max(120, longest * CHAR_W + 24), h: head + (n.lines.length ? n.lines.length * LINE_H + 12 : 8) };
+};
+
+/** Draw a class box: title (and stereotype), a divider and the member lines. */
+const classSvg = (n) => {
+  const head = CLASS_HEAD_H + (n.stereotype ? STEREOTYPE_H : 0);
+  const stereotype = n.stereotype ? `<text class="dg-stereo" x="${n.x + n.w / 2}" y="${n.y + 14}" text-anchor="middle">&laquo;${esc(n.stereotype)}&raquo;</text>` : "";
+  const title = `<text class="dg-title" x="${n.x + n.w / 2}" y="${n.y + head - 11}" text-anchor="middle">${esc(n.label)}</text>`;
+  const members = n.lines.map((l, i) => `<text class="dg-member" x="${n.x + 10}" y="${n.y + head + 15 + i * LINE_H}">${esc(l)}</text>`).join("");
+  return `<g class="dg-node dg-class" data-id="${esc(n.id)}"><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="6"/><line x1="${n.x}" x2="${n.x + n.w}" y1="${n.y + head}" y2="${n.y + head}"/>${stereotype}${title}${members}</g>`;
+};
+
+/** Parse the text of a mermaid flow chart or class diagram into direction, nodes and edges; null for other kinds of diagram. */
+const parseDiagram = (source) => {
+  const lines = source.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (/^classDiagram\b/i.test(lines[0] ?? "")) return parseClassDiagram(lines);
+  const header = lines[0]?.match(/^(?:graph|flowchart)\s+(TD|TB|BT|LR|RL)\b/i);
+  if (!header) return null;
+  const nodes = new Map();
+  const edges = [];
+  const touch = (expr) => {
+    const m = expr.match(NODE_EXPR);
+    if (!m) return null;
+    const [, id, rect, round, diamond] = m;
+    const label = (rect ?? round ?? diamond ?? "").replace(/^"|"$/g, "") || nodes.get(id)?.label || id;
+    const shape = diamond !== undefined ? "diamond" : round !== undefined ? "round" : (nodes.get(id)?.shape ?? "rect");
+    nodes.set(id, { id, label, shape });
+    return id;
+  };
+  lines.slice(1).filter((l) => !SKIP_LINE.test(l)).forEach((line) => {
+    const parts = line.split(ARROW_SPLIT);
+    if (parts.length === 1) touch(parts[0]);
+    for (let i = 0; i + 2 < parts.length; i += 2) {
+      const from = touch(parts[i]);
+      const to = touch(parts[i + 2]);
+      if (from && to) edges.push({ from, to, label: arrowLabel(parts[i + 1]), kind: "link" });
+    }
+  });
+  return nodes.size ? { dir: header[1].toUpperCase(), nodes: [...nodes.values()], edges } : null;
+};
+
+/** Give every node a layer (longest path from the left or top), ignoring edges that close a cycle. */
+const diagramLayers = (graph) => {
+  const out = new Map(graph.nodes.map((n) => [n.id, []]));
+  graph.edges.forEach((e) => out.get(e.from)?.push(e.to));
+  const state = new Map();
+  const back = new Set();
+  const visit = (id) => {
+    state.set(id, 1);
+    (out.get(id) ?? []).forEach((to) => {
+      if (state.get(to) === 1) back.add(`${id}>${to}`);
+      else if (!state.has(to)) visit(to);
+    });
+    state.set(id, 2);
+  };
+  graph.nodes.forEach((n) => { if (!state.has(n.id)) visit(n.id); });
+  const layer = new Map(graph.nodes.map((n) => [n.id, 0]));
+  for (let pass = 0; pass < graph.nodes.length; pass += 1) {
+    let changed = false;
+    graph.edges.forEach((e) => {
+      if (e.from === e.to || back.has(`${e.from}>${e.to}`)) return;
+      if (layer.get(e.to) < layer.get(e.from) + 1) { layer.set(e.to, layer.get(e.from) + 1); changed = true; }
+    });
+    if (!changed) break;
+  }
+  return { layer, back };
+};
+
+/** Order the nodes inside each layer to reduce crossings: a few sweeps that sort by the average position of neighbours. */
+const orderLayers = (graph, layer) => {
+  const columns = [];
+  graph.nodes.forEach((n) => { (columns[layer.get(n.id)] ??= []).push(n.id); });
+  const rank = new Map();
+  const reindex = () => columns.forEach((col) => col.forEach((id, i) => rank.set(id, i)));
+  reindex();
+  const average = (id, neighbours) => {
+    const ranks = neighbours.filter((x) => x !== id).map((x) => rank.get(x));
+    return ranks.length ? ranks.reduce((a, b) => a + b, 0) / ranks.length : rank.get(id);
+  };
+  for (let sweep = 0; sweep < 4; sweep += 1) {
+    const forward = sweep % 2 === 0;
+    const order = forward ? columns.map((_, i) => i) : columns.map((_, i) => columns.length - 1 - i);
+    order.forEach((index) => {
+      const near = (id) => graph.edges.filter((e) => (forward ? e.to === id : e.from === id)).map((e) => (forward ? e.from : e.to));
+      columns[index].sort((a, b) => average(a, near(a)) - average(b, near(b)));
+      reindex();
+    });
+  }
+  return columns.filter(Boolean);
+};
+
+/** Compute node boxes (x, y, w, h) and the drawing size for a parsed diagram. */
+const layoutDiagram = (graph) => {
+  const { layer, back } = diagramLayers(graph);
+  const columns = orderLayers(graph, layer);
+  const horizontal = !["TD", "TB", "BT"].includes(graph.dir);
+  const byId = new Map(graph.nodes.map((n) => [n.id, { ...n, ...nodeSize(n) }]));
+  const mainOf = (n) => (horizontal ? n.w : n.h);
+  const crossOf = (n) => (horizontal ? n.h : n.w);
+  const mainGap = horizontal ? 84 : 52;
+  const crossGap = horizontal ? 14 : 26;
+  const extents = columns.map((col) => Math.max(...col.map((id) => mainOf(byId.get(id)))));
+  const totals = columns.map((col) => col.reduce((sum, id) => sum + crossOf(byId.get(id)) + crossGap, -crossGap));
+  const widest = Math.max(...totals);
+  let offset = 16;
+  columns.forEach((col, c) => {
+    let cross = 16 + (widest - totals[c]) / 2;
+    col.forEach((id) => {
+      const n = byId.get(id);
+      const main = offset + (extents[c] - mainOf(n)) / 2;
+      Object.assign(n, horizontal ? { x: main, y: cross } : { x: cross, y: main });
+      cross += crossOf(n) + crossGap;
+    });
+    offset += extents[c] + mainGap;
+  });
+  const mainSize = offset - mainGap + 16;
+  const crossSize = widest + 32;
+  return { byId, back, horizontal, width: horizontal ? mainSize : crossSize, height: horizontal ? crossSize : mainSize };
+};
+
+/** SVG path for one edge: a smooth curve between facing sides, or a loop underneath when it points backwards. */
+const edgePath = (layout, edge) => {
+  const a = layout.byId.get(edge.from);
+  const b = layout.byId.get(edge.to);
+  const { horizontal } = layout;
+  const forward = horizontal ? b.x > a.x + a.w : b.y > a.y + a.h;
+  if (forward && horizontal) {
+    const x1 = a.x + a.w; const y1 = a.y + a.h / 2; const x2 = b.x; const y2 = b.y + b.h / 2; const dx = (x2 - x1) / 2;
+    return { d: `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`, lx: (x1 + x2) / 2, ly: (y1 + y2) / 2 };
+  }
+  if (forward) {
+    const x1 = a.x + a.w / 2; const y1 = a.y + a.h; const x2 = b.x + b.w / 2; const y2 = b.y; const dy = (y2 - y1) / 2;
+    return { d: `M${x1},${y1} C${x1},${y1 + dy} ${x2},${y2 - dy} ${x2},${y2}`, lx: (x1 + x2) / 2, ly: (y1 + y2) / 2 };
+  }
+  const x1 = a.x + a.w / 2; const y1 = a.y + a.h; const x2 = b.x + b.w / 2; const y2 = b.y + b.h; const drop = 34;
+  return { d: `M${x1},${y1} C${x1},${y1 + drop} ${x2},${y2 + drop} ${x2},${y2}`, lx: (x1 + x2) / 2, ly: Math.max(y1, y2) + drop * 0.75 };
+};
+
+/** Draw one node as a rectangle, a rounded box or a diamond with its label. */
+const nodeSvg = (n, roots) => {
+  if (n.shape === "class") return classSvg(n);
+  const cx = n.x + n.w / 2; const cy = n.y + n.h / 2;
+  const cls = `dg-node${roots.has(n.id) ? " root" : ""}`;
+  const shape = n.shape === "diamond"
+    ? `<polygon points="${cx},${n.y - 4} ${n.x + n.w + 6},${cy} ${cx},${n.y + n.h + 4} ${n.x - 6},${cy}"/>`
+    : `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${n.shape === "round" ? 18 : 8}"/>`;
+  return `<g class="${cls}" data-id="${esc(n.id)}">${shape}<text x="${cx}" y="${cy + 4}" text-anchor="middle">${esc(n.label)}</text></g>`;
+};
+
+/** Render a mermaid flow chart as an inline SVG with a "Source" toggle; other diagram kinds stay as text. */
+const renderDiagram = (source) => {
+  const graph = parseDiagram(source);
+  if (!graph) return `<pre>${esc(source)}</pre>`;
+  const layout = layoutDiagram(graph);
+  const roots = new Set(graph.nodes.filter((n) => !graph.edges.some((e) => e.to === n.id && e.from !== n.id)).map((n) => n.id));
+  const edges = graph.edges.map((e) => {
+    const p = edgePath(layout, e);
+    const label = e.label ? `<text class="dg-label" x="${p.lx}" y="${p.ly - 4}" text-anchor="middle">${esc(e.label)}</text>` : "";
+    const ends = e.kind === "inherit" ? 'marker-start="url(#dg-inherit)"' : 'marker-end="url(#dg-arrow)"';
+    return `<g><path class="dg-edge ${e.kind ?? "link"}" d="${p.d}" ${ends} data-from="${esc(e.from)}" data-to="${esc(e.to)}"/>${label}</g>`;
+  }).join("");
+  const nodes = [...layout.byId.values()].map((n) => nodeSvg(n, roots)).join("");
+  const arrow = '<defs><marker id="dg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="dg-inherit" viewBox="0 0 12 12" refX="1" refY="6" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1,6 L11,1 L11,11 z" fill="var(--bg)" stroke="context-stroke" stroke-width="1.2"/></marker></defs>';
+  return `<div class="diagram"><svg width="${layout.width}" height="${layout.height}" viewBox="0 0 ${layout.width} ${layout.height}">${arrow}${edges}${nodes}</svg>
+    <details><summary>Source</summary><pre>${esc(source)}</pre></details></div>`;
+};
+
+/** Highlight the edges and neighbours of the node under the pointer; fade the rest. */
+const focusDiagram = (e) => {
+  const box = e.target.closest?.(".diagram");
+  if (!box) return;
+  const node = e.target.closest(".dg-node");
+  box.classList.toggle("focus", Boolean(node));
+  box.querySelectorAll(".hit").forEach((el) => el.classList.remove("hit"));
+  if (!node) return;
+  const id = node.dataset.id;
+  const linked = new Set([id]);
+  box.querySelectorAll(".dg-edge").forEach((edge) => {
+    if (edge.dataset.from === id || edge.dataset.to === id) { edge.classList.add("hit"); linked.add(edge.dataset.from); linked.add(edge.dataset.to); }
+  });
+  box.querySelectorAll(".dg-node").forEach((n) => n.classList.toggle("hit", linked.has(n.dataset.id)));
+};
+
+/** Render markdown text to HTML. */
+const md = (text) => {
+  const lines = text.split(/\r?\n/);
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    let block;
+    if (line.trim() === ":::mermaid" || line.startsWith("```mermaid")) {
+      const colon = line.trim() === ":::mermaid";
+      [block, i] = take(lines, i + 1, (l) => (colon ? l.trim() !== ":::" : !l.startsWith("```")));
+      out.push(renderDiagram(block.join("\n")));
+      i += 1;
+    } else if (line.startsWith("```")) {
+      [block, i] = take(lines, i + 1, (l) => !l.startsWith("```"));
+      out.push(`<pre>${esc(block.join("\n"))}</pre>`);
+      i += 1;
+    } else if (/^\s*\|/.test(line) && isTableSep(lines[i + 1])) {
+      const head = splitRow(line);
+      [block, i] = take(lines, i + 2, (l) => /^\s*\|/.test(l));
+      const rows = block.map((r) => `<tr>${splitRow(r).map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`).join("");
+      out.push(`<table><tr>${head.map((c) => `<th>${inline(c)}</th>`).join("")}</tr>${rows}</table>`);
+    } else if (/^#{1,4}\s/.test(line)) {
+      const level = line.match(/^#+/)[0].length;
+      out.push(`<h${level}>${inline(line.replace(/^#+\s*/, ""))}</h${level}>`);
+      i += 1;
+    } else if (line.startsWith(">")) {
+      [block, i] = take(lines, i, (l) => l.startsWith(">"));
+      out.push(`<blockquote>${block.map((l) => inline(l.replace(/^>\s?/, "").replace(/^\[!(\w+)\]\s*$/, "**$1**"))).join("<br>")}</blockquote>`);
+    } else if (/^\s*([-*]|\d+\.)\s/.test(line)) {
+      [block, i] = take(lines, i, (l) => /^\s*([-*]|\d+\.)\s/.test(l));
+      out.push(`<ul>${block.map((l) => `<li>${inline(l.replace(/^\s*([-*]|\d+\.)\s+/, ""))}</li>`).join("")}</ul>`);
+    } else if (!line.trim() || line.trim() === "---") {
+      i += 1;
+    } else {
+      [block, i] = take(lines, i, (l) => l.trim() && !startsBlock(l));
+      out.push(`<p>${block.map(inline).join(" ")}</p>`);
+    }
+  }
+  return out.join("");
+};
+
+/** ---------- tab views ---------- */
+const ruleCard = (r) => `<div class="card"><b>${hi(r.title)}</b><div>${hi(r.text)}</div>
+  <div>${r.entities.map(chip).join("")}</div><div class="src">${esc(r.source)} ${esc(r.added ?? "")}</div></div>`;
+const linkCard = (l) => `<div class="card"><a href="${esc(l.url)}" target="_blank" rel="noopener">${hi(l.title)}</a><div>${hi(l.note)}</div></div>`;
+
+const linkedFrom = (name) => current().entities
+  .flatMap((e) => e.linksTo.filter((l) => l.entity === name).map((l) => ({ entity: e.name, via: l.via })));
+
+/** Wiki pages that mention an entity name as a whole word. */
+const wikiMentions = (name) => current().wiki.filter((p) => new RegExp(`\\b${name}\\b`).test(p.text));
+
+/** Limits (max length, range ...) and flags (required, protected set ...) of one field as small tags. */
+const WARN_FLAGS = /property|set$|get only|init only/;
+const limitTags = (p) => [...(p.limits ?? []).map((l) => `<span class="tag lim">${esc(l)}</span>`),
+  ...(p.flags ?? []).map((f) => `<span class="tag ${WARN_FLAGS.test(f) ? "priv" : "flag"}">${esc(f)}</span>`)].join("") || "<small>-</small>";
+
+const classTags = (entity) => [entity.table ? `<span class="tag lim">table ${esc(entity.table)}</span>` : "",
+  ...(entity.flags ?? []).map((f) => `<span class="tag flag">${esc(f)}</span>`)].join("");
+
+const reflistChip = (type) => ((current().reflists ?? []).some((r) => r.name === type)
+  ? `<span class="chip" data-reflist="${esc(type)}">${esc(type)}</span>` : esc(type));
+
+const usedBy = (name) => current().entities.flatMap((e) => e.properties.filter((p) => p.type === name).map((p) => ({ entity: e.name, field: p.name })));
+
+const reflistList = () => reflistHits().map((r) => `<div class="row ${r.name === state.reflist ? "sel" : ""}" data-reflist="${esc(r.name)}">${hi(r.name)}<small>${esc(r.module ? `${r.module} / ` : "")}${hi(r.listName)} - ${r.items.length} items</small></div>`).join("")
+  || '<div class="empty">No reference list matches.</div>';
+
+const renderReflist = (name) => {
+  const list = (current().reflists ?? []).find((r) => r.name === name);
+  if (!list) return '<div class="empty">Pick a reference list.</div>';
+  const rows = list.items.map((i) => `<tr><td class="t">${i.value}</td><td>${hi(i.label)}</td><td class="t">${hi(i.name)}</td><td>${hi(i.doc)}</td></tr>`).join("");
+  const users = usedBy(name).map((u) => `${chip(u.entity)}<small>via ${esc(u.field)}</small>`).join(" ");
+  return `<h2>${hi(list.listName)} <small style="color:var(--muted)">${esc(list.name)}</small></h2>
+    <p class="sum">${hi(list.summary) || "No summary in code."}</p><p class="sum">${esc(list.module ? `${list.module} / ` : "")}${esc(list.file)}</p>
+    <h3>Used by</h3>${users || "<small>no scanned entity uses it directly</small>"}
+    <h3>Items</h3><table><tr><th>Value</th><th>Label</th><th>Name</th><th>Meaning</th></tr>${rows}</table>`;
+};
+
+const attributeList = () => attributeHits().map(([label, hits]) => `<div class="row ${label === state.attribute ? "sel" : ""}" data-attr="${esc(label)}">${hi(label)}<small>${hits.length} place${hits.length === 1 ? "" : "s"}</small></div>`).join("")
+  || '<div class="empty">No attribute matches.</div>';
+
+const renderAttribute = (label) => {
+  const hits = attributeIndex()[label];
+  if (!hits) return '<div class="empty">Pick a limit or attribute.</div>';
+  const byEntity = hits.reduce((acc, h) => ({ ...acc, [h.entity]: [...(acc[h.entity] ?? []), h.field].filter(Boolean) }), {});
+  return `<h2>${esc(label)}</h2><p class="sum">${hits.length} place(s) across ${Object.keys(byEntity).length} entities.</p>`
+    + Object.entries(byEntity).map(([entity, fields]) => `<div>${chip(entity)}<small>${fields.map(esc).join(", ") || "the entity itself"}</small></div>`).join("");
+};
+
+const SUB_VIEWS = {
+  tables: { list: () => entityList(), detail: () => renderEntity(state.entity || entityHits()[0]?.name) },
+  views: { list: () => entityList(), detail: () => renderEntity(state.entity || entityHits()[0]?.name) },
+  reflists: { list: () => reflistList(), detail: () => renderReflist(state.reflist || reflistHits()[0]?.name) },
+  jobs: { list: () => jobList(), detail: () => renderJob(state.job || jobHits()[0]?.name) },
+  attributes: { list: () => attributeList(), detail: () => renderAttribute(state.attribute || attributeHits()[0]?.[0]) },
+};
+
+const KIND_ORDER = { scheduled: 0, queued: 1, "event handler": 2 };
+const jobChip = (name) => `<span class="chip" data-job="${esc(name)}">${esc(name)}</span>`;
+
+const jobList = () => jobHits().sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.name.localeCompare(b.name))
+  .map((j) => `<div class="row ${j.name === state.job ? "sel" : ""}" data-job="${esc(j.name)}">${hi(j.name)}<small>${esc(j.kind)} - ${hi(j.schedule)}</small></div>`).join("")
+  || '<div class="empty">No background job matches.</div>';
+
+const triggerRow = (t) => `<tr><td class="t">${esc(t.kind)}</td><td>${esc(t.source)}${t.via ? `<small> in ${esc(t.via)}</small>` : ""}</td><td>${t.entities.map(chip).join("") || "-"}</td></tr>`;
+
+const renderJob = (name) => {
+  const job = (current().jobs ?? []).find((j) => j.name === name);
+  if (!job) return '<div class="empty">Pick a background job.</div>';
+  const triggers = job.triggers.map(triggerRow).join("");
+  return `<h2>${hi(job.name)} <small style="color:var(--muted)">${esc(job.kind)}</small></h2>
+    <p class="sum">${hi(job.summary) || "No summary in code."}</p>
+    <p class="sum">${esc(job.file)}${job.cron ? ` - cron <code>${esc(job.cron)}</code>` : ""} - ${esc(job.schedule)}</p>
+    <h3>Triggered by</h3><table><tr><th>How</th><th>Source</th><th>Entities</th></tr>${triggers}</table>
+    <h3>Entities it touches</h3>${job.entities.map(chip).join("") || "<small>none found in its code</small>"}
+    <h3>Then runs</h3>${job.runs.map(jobChip).join("") || "<small>nothing further</small>"}
+    <h3>Run by</h3>${job.runBy.map(jobChip).join("") || "<small>not called by another job</small>"}`;
+};
+
+/** Background work that reacts to, or reads and writes, one entity. */
+const entityJobs = (name) => (current().jobs ?? []).filter((j) => j.entities.includes(name) || j.triggers.some((t) => t.entities.includes(name)));
+
+const renderEntity = (name) => {
+  const entity = current().entities.find((e) => e.name === name);
+  if (!entity) return '<div class="empty">Pick an entity.</div>';
+  const fields = entity.properties.map((p) => `<tr><td>${hi(p.name)}</td><td class="t">${p.kind === "entity" ? chip(p.type) : reflistChip(p.type)}${p.collection ? " [ ]" : ""}${p.nullable ? "?" : ""}</td><td>${limitTags(p)}</td><td>${hi(p.doc)}</td></tr>`).join("");
+  const rules = current().rules.filter((r) => r.entities.includes(name));
+  const mentions = wikiMentions(name).map((p) => `<span class="chip" data-wiki="${esc(p.path)}">${esc(p.title)}</span>`).join("");
+  return `<h2>${hi(entity.friendlyName)} <small style="color:var(--muted)">${esc(entity.name)}</small></h2>
+    <p class="sum">${hi(entity.summary) || "No summary in code."}</p>
+    <p class="sum">${esc(entity.module)} / ${esc(entity.file)} : ${esc(entity.base)}</p>
+    <div>${classTags(entity)}</div>
+    <h3>Links to</h3>${entity.linksTo.map((l) => `${chip(l.entity)}<small>via ${esc(l.via)}${l.many ? " (many)" : ""}</small>`).join(" ") || "<small>none</small>"}
+    <h3>Linked from</h3>${linkedFrom(name).map((l) => `${chip(l.entity)}<small>via ${esc(l.via)}</small>`).join(" ") || "<small>none</small>"}
+    <h3>Rules</h3>${rules.map(ruleCard).join("") || "<small>none recorded</small>"}
+    <h3>Background work</h3>${entityJobs(name).map((j) => jobChip(j.name)).join("") || "<small>none</small>"}
+    <h3>Mentioned in the wiki</h3>${mentions || "<small>no wiki page mentions it</small>"}
+    <h3>Fields</h3><table><tr><th>Field</th><th>Type</th><th>Limits and attributes</th><th>Description</th></tr>${fields}</table>`;
+};
+
+const entityList = () => entityHits().map((e) => `<div class="row ${e.name === state.entity ? "sel" : ""}" data-go="${esc(e.name)}">${hi(e.name)}<small>${hi(e.summary).slice(0, 110)}</small></div>`).join("")
+  || '<div class="empty">No entity matches.</div>';
+
+const wikiList = () => wikiHits().map((p) => `<div class="row ${p.path === state.wiki ? "sel" : ""}" data-wiki="${esc(p.path)}">${hi(p.title)}<small>${esc(p.section)}</small></div>`).join("")
+  || '<div class="empty">No wiki page matches. Import one with: build_dictionary.py import-wiki &lt;project&gt; --dir PATH</div>';
+
+const renderWiki = () => {
+  const page = current().wiki.find((p) => p.path === state.wiki) ?? wikiHits()[0];
+  return page ? `<div class="md">${md(page.text)}</div>` : '<div class="empty">Pick a page.</div>';
+};
+
+const COPY_ICON = "Copy command";
+const runCommand = (script) => `${DATA.vault.vaultCommand} run ${script.project} ${script.env} ${script.name}`;
+
+const scriptCard = (s) => `<div class="card"><div class="top"><b class="grow">${hi(s.name)}</b><span class="risk ${esc(s.risk)}">${esc(s.risk)}</span>
+  <a class="btn" data-run href="dictrun://run/${esc(s.project)}/${esc(s.env)}/${esc(s.name)}">Run</a>
+  <button class="btn" data-copy="${esc(runCommand(s))}">${COPY_ICON}</button></div>
+  <div>${hi(s.description)}</div><div>${s.tags.map((t) => `<span class="tag">${hi(t)}</span>`).join("")}</div></div>`;
+
+const renderScripts = () => {
+  const byEnv = scriptHits().reduce((acc, s) => ({ ...acc, [`${s.project} / ${s.env}`]: [...(acc[`${s.project} / ${s.env}`] ?? []), s] }), {});
+  const sections = Object.entries(byEnv).map(([title, list]) => `<div class="env"><h2>${hi(title)}</h2>${list.map(scriptCard).join("")}</div>`);
+  return `<p class="note">Run asks for confirmation and only starts scripts registered in the vault. If Run does nothing, register the link once: register_protocol.ps1</p>`
+    + (sections.join("") || '<div class="empty">No scripts match. Add one with the script-vault skill.</div>');
+};
+
+const navCard = (r) => `<div class="card"><div class="top"><b class="grow">${hi(r.name)}</b><span class="tag">${esc(r.accessMode)}</span>
+  <a class="btn" href="${esc(pageUrl(r))}" target="_blank" rel="noopener">Open page</a></div>
+  <table><tr><td class="t">Site</td><td>${hi(r.site)}</td></tr><tr><td class="t">User</td><td>${hi(r.username)}</td></tr>
+  <tr><td class="t">Role</td><td>${hi(r.role) || "-"}</td></tr><tr><td class="t">Page</td><td>${hi(r.page)}</td></tr>
+  <tr><td class="t">Scope</td><td>${hi(r.scope) || "-"}</td></tr></table></div>`;
+
+const renderNavigation = () => `<p class="note">Passwords are never shown here. "Open page" opens the site; to sign in as that user, ask Claude: /navigation &lt;rule name&gt;.</p>`
+  + (navHits().map(navCard).join("") || '<div class="empty">No navigation rules match.</div>');
+
+const envCard = ([env, info]) => {
+  const vars = Object.entries(info.vars).map(([k, v]) => `<tr><td class="t">${esc(k)}</td><td>${esc(v)}</td></tr>`).join("");
+  const rules = DATA.navigation.filter((r) => r.scope === `${state.project}/${env}`)
+    .map((r) => `<a class="chip" href="${esc(pageUrl(r))}" target="_blank" rel="noopener">${esc(r.name)} (${esc(r.role || r.username)})</a>`).join("");
+  return `<div class="card"><div class="top"><b class="grow">${hi(env)}</b>${info.url ? `<a class="btn" href="${esc(info.url)}" target="_blank" rel="noopener">Open ${hi(info.url)}</a>` : ""}</div>
+    <div class="sum">${hi(info.notes)}</div>
+    ${vars ? `<table>${vars}</table>` : ""}
+    <div>Scripts: ${info.scripts.map((s) => `<span class="tag">${esc(s.name)}</span>`).join("") || "none"}</div>
+    <div>Navigation rules: ${rules || "none"}</div></div>`;
+};
+
+const renderEnvironments = () => envHits().map(envCard).join("") || '<div class="empty">No environments for this project in the vault. Add one with: vault.py add-env</div>';
+
+const VIEWS = {
+  Entities: { list: () => SUB_VIEWS[state.sub].list(), detail: () => SUB_VIEWS[state.sub].detail() },
+  Wiki: { list: wikiList, detail: renderWiki },
+  Rules: { detail: () => ruleHits().map(ruleCard).join("") || '<div class="empty">No rules match. Ask Claude to add one, or read the Wiki tab.</div>' },
+  Scripts: { detail: renderScripts },
+  Environments: { detail: renderEnvironments },
+  Navigation: { detail: renderNavigation },
+  Links: { detail: () => linkHits().map(linkCard).join("") || '<div class="empty">No links match.</div>' },
+};
+
+const START_MS = 4000;
+const REFRESH_LIMIT_MS = 60000;
+const REFRESH_SLOW_MS = 15000;
+
+/** Show a spinner on a button (and the progress bar) until the returned function runs or the time limit passes. */
+const startBusy = (button, label, limit) => {
+  const original = button.textContent;
+  button.classList.add("busy");
+  button.textContent = label;
+  document.body.classList.add("loading");
+  let done = false;
+  const stop = () => {
+    if (done) return;
+    done = true;
+    document.body.classList.remove("loading");
+    if (document.contains(button)) { button.classList.remove("busy"); button.textContent = original; }
+  };
+  setTimeout(stop, limit);
+  return stop;
+};
+
+/** Text shown under the buttons while a refresh runs, if the sidebar is still on screen. */
+const refreshNote = (message) => { const note = $("refreshnote"); if (note) note.textContent = message; };
+
+/** Refresh data: spinner now, a "still working" note for big projects, and a hint if nothing answers. */
+const startRefresh = (button) => {
+  startBusy(button, "Refreshing...", REFRESH_LIMIT_MS);
+  refreshNote("Refreshing in a new window. This window reopens when it is done.");
+  setTimeout(() => refreshNote("Still working... big projects take longer."), REFRESH_SLOW_MS);
+  setTimeout(() => refreshNote("No answer. The first time, register the dictrun link once (register_protocol.ps1), then try again."), REFRESH_LIMIT_MS);
+};
+
+/** The vault environment holding this project's refresh-dictionary script, or "" when it has none. */
+const refreshEnv = () => Object.entries(vaultEnvs()).find(([, info]) => info.scripts.some((s) => s.name === "refresh-dictionary"))?.[0] ?? "";
+
+/** The vault environment holding this project's update-content script, or "" when it has none. */
+const updateEnv = () => Object.entries(vaultEnvs()).find(([, info]) => info.scripts.some((s) => s.name === "update-content"))?.[0] ?? "";
+
+/** Update content: starts a Claude session in its own window; the window you are in reopens when it ends. */
+const startUpdate = (button) => {
+  startBusy(button, "Starting Claude...", START_MS);
+  refreshNote("A Claude session is rereading the repo in a new window. Approve its prompts there; this window reopens when it ends.");
+};
+
+/** Sidebar footer: Reload (this page from disk), Refresh data (rebuild from the vault, navigation and source code) and the last refresh time. */
+const footHtml = (refreshed) => {
+  const env = refreshEnv();
+  const refresh = env
+    ? `<a class="btn" data-refresh href="dictrun://run/${esc(state.project)}/${esc(env)}/refresh-dictionary" title="Re-read scripts, environments, navigation and the source code, then reopen this window">Refresh data</a>`
+    : "<small>No refresh script for this project in the vault.</small>";
+  const updateFolder = updateEnv();
+  const update = updateFolder
+    ? `<a class="btn" data-update href="dictrun://run/${esc(state.project)}/${esc(updateFolder)}/update-content" title="Open a Claude session that rereads the repo and refreshes this project's content folder">Update content</a>`
+    : "";
+  const contentUpdated = current().config.contentUpdated;
+  return `<div class="foot-actions"><button class="btn" data-reload title="Reload this page from disk">Reload page</button>${refresh}${update}</div>
+    <div id="refreshnote"></div>${refreshed ? `<div>Entities refreshed ${esc(refreshed)}</div>` : ""}${contentUpdated ? `<div>Content updated ${esc(contentUpdated)}</div>` : ""}`;
+};
+
+const VIEW_KEY = "dictionary-view";
+const VIEW_FIELDS = ["project", "tab", "sub", "entity", "reflist", "attribute", "job", "wiki"];
+
+/** Remember the current view so a reopened window lands where you were (storage is optional). */
+const saveView = () => {
+  try { localStorage.setItem(VIEW_KEY, JSON.stringify(Object.fromEntries(VIEW_FIELDS.map((k) => [k, state[k]])))); } catch { /* not saved */ }
+};
+
+/** The view saved by the last session, or an empty object. */
+const loadView = () => {
+  try { return JSON.parse(localStorage.getItem(VIEW_KEY) ?? "{}"); } catch { return {}; }
+};
+
+const render = () => {
+  const view = VIEWS[state.tab];
+  const split = SPLIT_TABS.includes(state.tab);
+  const refreshed = current().config.refreshed;
+  $("tabs").innerHTML = TAB_GROUPS.map(([group, tabs]) => {
+    const closed = state.collapsed.includes(group);
+    const subItems = () => SUBS.map(([key, label]) => `<button class="sub ${state.tab === "Entities" && state.sub === key ? "on" : ""}" data-sub="${key}">${label}<span class="n">${SUB_COUNTS[key]()}</span></button>`).join("");
+    const item = (t) => `<button class="${t === state.tab && t !== "Entities" ? "on" : ""}" data-tab="${t}">${t}<span class="n">${COUNTS[t]()}</span></button>${t === "Entities" ? subItems() : ""}`;
+    const items = closed ? "" : tabs.map(item).join("");
+    return `<button class="ghead" data-group="${group}" aria-expanded="${!closed}"><span class="chev">${closed ? "&#9656;" : "&#9662;"}</span>${group}</button>${items}`;
+  }).join("");
+  $("foot").innerHTML = footHtml(refreshed);
+  $("main").className = split ? "" : "single";
+  $("list").style.display = split ? "" : "none";
+  if (split) $("list").innerHTML = view.list();
+  $("detail").innerHTML = view.detail();
+  saveView();
+};
+
+/** Copy text to the clipboard, with a fallback for contexts where the async API is blocked. */
+const copyText = async (text) => {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const area = document.createElement("textarea");
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand("copy");
+    area.remove();
+  }
+};
+
+const projectNames = () => [...new Set([...Object.keys(DATA.projects), ...Object.keys(DATA.vault.projects)])].sort();
+
+const onClick = async (e) => {
+  const go = e.target.closest("[data-go]");
+  const wiki = e.target.closest("[data-wiki]");
+  const reload = e.target.closest("[data-reload]");
+  if (reload) { startBusy(reload, "Reloading...", START_MS); setTimeout(() => location.reload(), 150); }
+  const refresh = e.target.closest("[data-refresh]");
+  if (refresh) startRefresh(refresh);
+  const update = e.target.closest("[data-update]");
+  if (update) startUpdate(update);
+  const run = e.target.closest("[data-run]");
+  if (run) startBusy(run, "Starting...", START_MS);
+  const tab = e.target.closest("[data-tab]");
+  const copy = e.target.closest("[data-copy]");
+  if (go) { state.tab = "Entities"; state.entity = go.dataset.go; state.sub = current().entities.find((x) => x.name === go.dataset.go)?.kind === "view" ? "views" : "tables"; render(); $("detail").scrollTop = 0; }
+  if (wiki) { e.preventDefault(); state.tab = "Wiki"; state.wiki = wiki.dataset.wiki; render(); $("detail").scrollTop = 0; }
+  if (tab) { state.tab = tab.dataset.tab; render(); }
+  const sub = e.target.closest("[data-sub]");
+  if (sub) { state.tab = "Entities"; state.sub = sub.dataset.sub; render(); }
+  const reflist = e.target.closest("[data-reflist]");
+  if (reflist) { state.tab = "Entities"; state.sub = "reflists"; state.reflist = reflist.dataset.reflist; render(); $("detail").scrollTop = 0; }
+  const job = e.target.closest("[data-job]");
+  if (job) { state.tab = "Entities"; state.sub = "jobs"; state.job = job.dataset.job; render(); $("detail").scrollTop = 0; }
+  const attr = e.target.closest("[data-attr]");
+  if (attr) { state.attribute = attr.dataset.attr; render(); $("detail").scrollTop = 0; }
+  const group = e.target.closest("[data-group]");
+  if (group) {
+    const name = group.dataset.group;
+    state.collapsed = state.collapsed.includes(name) ? state.collapsed.filter((g) => g !== name) : [...state.collapsed, name];
+    saveLayout();
+    render();
+  }
+  if (copy) { await copyText(copy.dataset.copy); copy.textContent = "Copied"; setTimeout(() => { copy.textContent = COPY_ICON; }, 1500); }
+};
+
+const THEME_KEY = "dictionary-theme";
+
+/** Apply the theme saved in this browser, if any (storage can be unavailable, so it is optional). */
+const applySavedTheme = () => {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved) document.documentElement.dataset.theme = saved;
+  } catch { /* no saved theme */ }
+};
+
+/** Flip between light and dark, starting from what is currently shown. */
+const toggleTheme = () => {
+  const dark = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() === "#12161f";
+  const next = dark ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem(THEME_KEY, next); } catch { /* not saved */ }
+};
+
+const init = () => {
+  const names = projectNames();
+  $("proj").innerHTML = names.map((n) => `<option>${esc(n)}</option>`).join("");
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const saved = hash.has("project") ? {} : loadView();
+  const pick = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
+  state.project = pick(hash.get("project"), names, pick(saved.project, names, names[0] ?? ""));
+  state.tab = pick(hash.get("tab"), TABS, pick(saved.tab, TABS, state.tab));
+  state.query = hash.get("q") ?? "";
+  const subKeys = SUBS.map(([key]) => key);
+  state.sub = pick(hash.get("sub"), subKeys, pick(saved.sub, subKeys, state.sub));
+  state.wiki = hash.get("wiki") ?? saved.wiki ?? "";
+  ["entity", "reflist", "attribute", "job"].forEach((key) => { state[key] = typeof saved[key] === "string" ? saved[key] : ""; });
+  $("proj").value = state.project;
+  $("q").value = state.query;
+  $("proj").addEventListener("change", (e) => { state.project = e.target.value; state.entity = ""; state.job = ""; state.reflist = ""; state.attribute = ""; state.wiki = ""; render(); });
+  $("q").addEventListener("input", (e) => { state.query = e.target.value.trim(); state.entity = ""; state.job = ""; state.reflist = ""; state.attribute = ""; state.wiki = ""; render(); });
+  document.addEventListener("click", onClick);
+  document.addEventListener("mouseover", focusDiagram);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== $("q")) { e.preventDefault(); $("q").focus(); }
+    if (e.key === "Escape") { $("q").value = ""; state.query = ""; render(); }
+  });
+  loadLayout();
+  $("menu").addEventListener("click", () => { document.body.classList.toggle("nohide"); saveLayout(); });
+  $("theme").addEventListener("click", toggleTheme);
+  $("top").addEventListener("click", () => { $("detail").scrollTop = 0; $("main").scrollTop = 0; });
+  applySavedTheme();
+  render();
+  $("q").focus();
+};
+init();
+</script>
+</body>
+</html>
