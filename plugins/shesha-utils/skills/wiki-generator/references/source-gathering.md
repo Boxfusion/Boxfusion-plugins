@@ -120,11 +120,11 @@ modules and entities; add your own company prefix if it ships shared modules).
 Or on Windows (combined mode shown; drop whichever flag doesn't apply):
 ```powershell
 $date = Get-Date -Format "yyyy-MM-dd"
-dotnet run --project wiki-gen\shesha-explorer\src -- `
-  --source-path .\src\YourProject.Web.Host\ `
-  --dll-path .\src\YourProject.Web.Host\bin\Release\net8.0\ `
+dotnet run --project wiki-gen/shesha-explorer/src -- `
+  --source-path ./src/YourProject.Web.Host/ `
+  --dll-path ./src/YourProject.Web.Host/bin/Release/net8.0/ `
   --namespace YourCompany `
-  --output .\wiki-gen\graphs\graph-$date.json
+  --output ./wiki-gen/graphs/graph-$date.json
 ```
 
 4. Once `wiki-gen/graphs/graph-{date}.json` exists, continue the source
@@ -152,7 +152,7 @@ that's a Coverage Gap and one with real content.
 find . -name "*.dll" -path "*/bin/Release/*" | grep -v obj | head -5
 
 # Windows PowerShell
-Get-ChildItem -Recurse -Filter "*.dll" -Path ".\bin\Release" | Select-Object -First 5
+Get-ChildItem -Recurse -Filter "*.dll" -Path "./bin/Release" | Select-Object -First 5
 ```
 
 ### If SheshaExplorer crashes or finds zero nodes
