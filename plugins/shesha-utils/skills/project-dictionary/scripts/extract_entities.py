@@ -27,7 +27,8 @@ PROP_RE = re.compile(
 ACCESSOR_RE = re.compile(r"\b(?:get|set|init)\b")
 SETTER_RE = re.compile(r"(?:(private|protected|internal)\s+)?(set|init)\b")
 ATTR_TOKEN_RE = re.compile(r"(\w+)\s*(?:\(((?:[^()]|\([^()]*\))*)\))?")
-ENTITY_BASE_RE = re.compile(r"^(?:\w+\.)*\w*Entity(?:<[^>]*>)?$")
+ENTITY_BASE_RE = re.compile(r"^(?:\w+\.)*\w*(?:Entity|AggregateRoot)(?:<[^>]*>)?$")
+ENTITY_ATTR_RE = re.compile(r"[\[,]\s*Entity\b")
 NON_INSTANCE =("static ", "const ", "readonly ")
 LIMIT_RULES = (
     (re.compile(r"^(?:MaxLength|StringLength)\s*\(\s*(\d+)"), "max length {0}"),
@@ -164,14 +165,15 @@ def parse_file(path, known_bases=frozenset()):
     for index, match in enumerate(matches):
         doc_block, attr_block, name, base = match.groups()
         inherits_entity = base_name(base) in known_bases
-        if "[Entity" not in attr_block and not inherits_entity and not ENTITY_BASE_RE.search((base or "").split(",")[0].strip()):
+        has_entity_attr = bool(ENTITY_ATTR_RE.search(attr_block))
+        if not has_entity_attr and not inherits_entity and not ENTITY_BASE_RE.search((base or "").split(",")[0].strip()):
             continue
         end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
         friendly = re.search(r'FriendlyName\s*=\s*"([^"]+)"', attr_block)
         table, class_flags, class_attributes = class_traits(attr_block)
         if (base or "").strip().startswith("JsonEntity"):
             class_flags = unique(class_flags + ["stored as JSON"])
-        if "[Entity" not in attr_block:
+        if not has_entity_attr:
             class_flags = unique(class_flags + ["no [Entity] attribute"])
         entities.append({
             "name": name,

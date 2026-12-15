@@ -91,12 +91,12 @@ def load_wiki(folder):
 
 
 def find_navigation_vault():
-    """The navigation vault: NAVIGATION_VAULT when set, else the local file in the navigation skill folder (personal or newest plugin install)."""
+    """The navigation vault: NAVIGATION_VAULT when set, else the file in ~/.claude/navigation, else one left in the navigation skill folder (personal or newest plugin install)."""
     override = os.environ.get("NAVIGATION_VAULT")
     if override:
         return Path(override)
     installed = sorted((CLAUDE_DIR / "plugins" / "cache").glob("*/*/*/skills/navigation"), key=lambda p: p.stat().st_mtime, reverse=True)
-    folders = [CLAUDE_DIR / "skills" / "navigation", *installed]
+    folders = [CLAUDE_DIR / "navigation", CLAUDE_DIR / "skills" / "navigation", *installed]
     return next((vault for folder in folders for vault in sorted(folder.glob("*.local.json"))), None)
 
 

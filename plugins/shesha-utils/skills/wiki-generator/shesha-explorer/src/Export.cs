@@ -61,13 +61,26 @@ public static class Exporter
     {
         var deadIds = deadNodes.Select(n => n.Id).ToHashSet();
 
-        // One churn lookup per node, shared between the per-node output below and
+        // One git-log lookup per source file (many nodes share a file), cached here.
+        var churnByFile = new Dictionary<string, double>();
+        double ChurnFor(Node? node)
+        {
+            if (repoRoot == null || node?.FilePath == null)
+                return 1.0;
+            if (!churnByFile.TryGetValue(node.FilePath, out var churn))
+            {
+                churn = GitChurn.GetMultiplier(repoRoot, node.FilePath);
+                churnByFile[node.FilePath] = churn;
+            }
+            return churn;
+        }
+
+        // One risk score per node, shared between the per-node output below and
         // the Mean/MaxRiskScore aggregates further down, so both reflect the same
         // number instead of silently drifting apart.
-        double ChurnFor(Node? node) =>
-            repoRoot != null && node?.FilePath != null
-                ? GitChurn.GetMultiplier(repoRoot, node.FilePath)
-                : 1.0;
+        var riskById = new Dictionary<string, double>();
+        foreach (var node in graph.AllNodes)
+            riskById[node.Id] = CompositeRiskScore(node.Id, couplingScores, smells, deadIds, ChurnFor(node));
 
         var output = new ExportRoot
         {
@@ -82,7 +95,7 @@ public static class Exporter
                 {
                     couplingScores.TryGetValue(n.Id, out var coupling);
                     var smellCount  = smells.FirstOrDefault(s => s.NodeId == n.Id)?.Smells.Count ?? 0;
-                    var riskScore   = CompositeRiskScore(n.Id, couplingScores, smells, deadIds, ChurnFor(n));
+                    var riskScore   = riskById[n.Id];
                     return new ExportNode
                     {
                         Id            = n.Id,
@@ -137,13 +150,11 @@ public static class Exporter
                 // nodes well above MeanRiskScore get expanded documentation
                 MeanRiskScore       = graph.AllNodes.Count == 0 ? 0.0 :
                                       Math.Round(graph.AllNodes
-                                          .Select(n => CompositeRiskScore(
-                                              n.Id, couplingScores, smells, deadIds, ChurnFor(n)))
+                                          .Select(n => riskById[n.Id])
                                           .Average(), 2),
                 MaxRiskScore        = graph.AllNodes.Count == 0 ? 0.0 :
                                       Math.Round(graph.AllNodes
-                                          .Select(n => CompositeRiskScore(
-                                              n.Id, couplingScores, smells, deadIds, ChurnFor(n)))
+                                          .Select(n => riskById[n.Id])
                                           .Max(), 2),
                 ByType              = Enum.GetValues<NodeType>()
                                          .ToDictionary(

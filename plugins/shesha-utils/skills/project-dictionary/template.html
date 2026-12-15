@@ -540,7 +540,7 @@ const reflistList = () => reflistHits().map((r) => `<div class="row ${r.name ===
 const renderReflist = (name) => {
   const list = (current().reflists ?? []).find((r) => r.name === name);
   if (!list) return '<div class="empty">Pick a reference list.</div>';
-  const rows = list.items.map((i) => `<tr><td class="t">${i.value}</td><td>${hi(i.label)}</td><td class="t">${hi(i.name)}</td><td>${hi(i.doc)}</td></tr>`).join("");
+  const rows = list.items.map((i) => `<tr><td class="t">${i.value ?? ""}</td><td>${hi(i.label)}</td><td class="t">${hi(i.name)}</td><td>${hi(i.doc)}</td></tr>`).join("");
   const users = usedBy(name).map((u) => `${chip(u.entity)}<small>via ${esc(u.field)}</small>`).join(" ");
   return `<h2>${hi(list.listName)} <small style="color:var(--muted)">${esc(list.name)}</small></h2>
     <p class="sum">${hi(list.summary) || "No summary in code."}</p><p class="sum">${esc(list.module ? `${list.module} / ` : "")}${esc(list.file)}</p>

@@ -2,7 +2,8 @@
 
 Three kinds of record, all linked to the entities they touch or are triggered by:
   scheduled      class marked [ScheduledJob(guid, mode, cron)]
-  queued         method of an interface that BackgroundJob.Enqueue / Schedule calls (for example IJobsQueuer)
+  queued         method of an interface that BackgroundJob.Enqueue / Schedule / RecurringJob.AddOrUpdate calls (sync or async
+                 lambda), or an ABP job class (BackgroundJob<TArgs>) queued with IBackgroundJobManager.EnqueueAsync
   event handler  class implementing IAsyncEventHandler<...> or IEventHandler<...> (entity-changed events included)
 Triggers come from the call sites that enqueue a job (which class and method, and which entity events it listens to).
 Reads text only; the masked copy of each file hides strings and comments so braces and names inside them are ignored.
@@ -11,7 +12,14 @@ import re
 from pathlib import Path
 
 SKIP_DIRS = {"obj", "bin", "node_modules", "Migrations", ".git"}
-ENQUEUE_RE = re.compile(r"(?:BackgroundJob|\w*[jJ]obClient)\.(Enqueue|Schedule)<(I\w+)>\(\s*\w+\s*=>\s*\w+\.(\w+)\(")
+ENQUEUE_RE = re.compile(
+    r"(?:BackgroundJob|\w*[jJ]obClient|\w*[jJ]obManager|RecurringJob|\w*[rR]ecurringJob\w*)"
+    r"\.(Enqueue|Schedule|AddOrUpdate)(?:Async)?<(I\w+)>\(\s*(?:\"[^\"]*\"\s*,\s*)?"
+    r"(?:async\s+)?(?:\w+|\(\w*\))\s*=>\s*(?:await\s+)?\w+\.(\w+)\("
+)
+ABP_ENQUEUE_RE = re.compile(r"\w*[jJ]obManager\.EnqueueAsync\(\s*new\s+(\w+)")
+ABP_JOB_RE = re.compile(r"\bI?(?:Async)?BackgroundJob<\s*(\w+)\s*>")
+MODES = {"enqueue": "enqueue", "schedule": "schedule", "addorupdate": "recurring"}
 SCHEDULED_RE = re.compile(r"\[ScheduledJob\(([^\]]*)\)\]")
 CLASS_RE = re.compile(r"\bclass\s+(\w+)")
 HANDLER_RE = re.compile(r"\bI(?:Async)?EventHandler<([\w<>, ]+)>(?=\s*(?:,|$))", re.M)
@@ -173,19 +181,46 @@ def site_kind(header, entities, events):
     return "scheduled job" if "ScheduledJobBase" in header else "service call"
 
 
+def make_site(masked, match, job, mode):
+    """Describe one enqueue call: the job it queues, the class and method that make the call, and that class's events."""
+    class_name = class_at(masked, match.start())
+    class_match = re.search(rf"\bclass\s+{class_name}\b", masked)
+    header = class_header(masked, class_match) if class_match else ""
+    entities, events = handler_events(header)
+    return {"job": job, "source": class_name, "kind": site_kind(header, entities, events), "entities": entities,
+            "via": method_at(masked, match.start()), "mode": mode, "events": events}
+
+
 def enqueue_sites(files):
-    """Every call that queues a job: which class and method make it, and which entity events that class handles."""
-    sites = []
-    for _path, _text, masked in files:
-        for match in ENQUEUE_RE.finditer(masked):
-            class_name = class_at(masked, match.start())
-            class_match = re.search(rf"\bclass\s+{class_name}\b", masked)
-            header = class_header(masked, class_match) if class_match else ""
-            entities, events = handler_events(header)
-            kind = site_kind(header, entities, events)
-            sites.append({"job": match.group(3), "source": class_name, "kind": kind, "entities": entities,
-                          "via": method_at(masked, match.start()), "mode": match.group(1).lower(), "events": events})
-    return sites
+    """Every call that queues an interface method as a job (Hangfire style, sync or async lambda, recurring too)."""
+    return [make_site(masked, match, match.group(3), MODES[match.group(1).lower()])
+            for _path, _text, masked in files for match in ENQUEUE_RE.finditer(masked)]
+
+
+def abp_sites(files):
+    """Every IBackgroundJobManager.EnqueueAsync(new XArgs ...) call: the job is identified by its args type."""
+    return [make_site(masked, match, match.group(1), "enqueue")
+            for _path, _text, masked in files for match in ABP_ENQUEUE_RE.finditer(masked)]
+
+
+def abp_jobs(files, known):
+    """ABP background jobs: classes deriving from BackgroundJob<TArgs> / AsyncBackgroundJob<TArgs>, with their enqueue sites."""
+    sites = abp_sites(files)
+    jobs = []
+    for path, text, masked in files:
+        for match in CLASS_RE.finditer(masked):
+            args = ABP_JOB_RE.search(class_header(masked, match))
+            if not args:
+                continue
+            triggers = [{"kind": s["kind"], "source": s["source"], "entities": s["entities"], "via": s["via"], "mode": s["mode"]}
+                        for s in sites if s["job"] == args.group(1)]
+            jobs.append({
+                "name": match.group(1), "kind": "queued", "schedule": "on demand (queued)", "cron": "",
+                "summary": doc_before(text, match.start()), "file": path.name,
+                "entities": touched_entities(block_after(masked, match.end()), known), "calls": [],
+                "triggers": triggers or [{"kind": "not queued in scanned code", "source": "", "entities": [], "via": ""}],
+            })
+    return jobs
 
 
 def queued_jobs(files, known):
@@ -239,4 +274,4 @@ def scan_jobs(roots, known_entities):
     """Scan the roots and return scheduled jobs, queued jobs and event handlers, linked together."""
     files = list(read_files(roots))
     known = sorted(known_entities)
-    return link_runs(scheduled_jobs(files, known) + queued_jobs(files, known) + event_handlers(files, known))
+    return link_runs(scheduled_jobs(files, known) + queued_jobs(files, known) + abp_jobs(files, known) + event_handlers(files, known))

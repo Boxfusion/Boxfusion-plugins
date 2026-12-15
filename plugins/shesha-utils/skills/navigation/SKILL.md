@@ -10,8 +10,9 @@ description: >
 
 # Navigation skill (global): rules, like an Azure network security group (NSG)
 
-Vault: a local `*.local.json` file in this skill's folder (schema 2, not a git repo, created empty on first use, never uploaded or committed).
-Set `NAVIGATION_VAULT` to a full path to keep it somewhere else.
+Vault: a local `*.local.json` file in `~/.claude/navigation/` (schema 2, created empty on first use, never uploaded or committed). It sits outside
+any repo and outside the plugin install folder, so it is never staged by `git add .` and survives plugin updates. A vault left in this skill's
+folder by an earlier version is still found (its `.gitignore` keeps it out of git). Set `NAVIGATION_VAULT` to a full path to keep it somewhere else.
 `<skill dir>` below is this skill's base directory, shown when the skill loads.
 
 ```
