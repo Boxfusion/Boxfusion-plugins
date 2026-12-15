@@ -40,7 +40,7 @@ python build_dictionary.py list-projects                                        
 python build_dictionary.py remove-project <project> [--yes]                           # preview unless --yes; data goes to .trash
 python build_dictionary.py import-wiki <project> --dir <wiki markdown folder>         # load a generated wiki
 python build_dictionary.py add-rule ...                                               # see above
-powershell -File open_dictionary.ps1 [-Hash "project=epm&tab=Wiki"] [-CloseOnly] [-Count]  # open: closes any open copy first
+powershell -File open_dictionary.ps1 [-Hash "project=my-project&tab=Wiki"] [-CloseOnly] [-Count]  # open: closes any open copy first
 powershell -File install_hotkey.ps1 [-Hotkey "CTRL+ALT+D"]                            # one-time shortcut (runs open_dictionary.ps1)
 ```
 
@@ -80,11 +80,11 @@ source folder in `project.json` (`wikiSource`).
 - **Sidebar buttons.** "Reload page" re-reads the page from disk (instant, no setup). "Refresh data" runs the project's
   `refresh-dictionary` vault script (`<project>/docs/refresh-dictionary`, marked autorun so there is no confirm box): it re-reads
   the vault and navigation, re-extracts the project's entities, reference lists and background jobs from source, rebuilds the page and
-  reopens the window (about 5 seconds for Idt). It needs `register_protocol.ps1` to have been run once; without it the button
+  reopens the window (a few seconds for a mid-sized project). It needs `register_protocol.ps1` to have been run once; without it the button
   does nothing, and Ctrl+Alt+D plus "Reload page" still work.
 - The page remembers the last view (project, tab, section, selection) and restores it when reopened, unless a deep link is given.
-- Per-project upkeep scripts live in the vault under `<project>/docs`: `refresh-dictionary` (all three projects), `reload-epm-wiki`
-  (Azure branch) and `reload-idt-wiki` (local worktree, then git branches). Both wiki scripts refuse to replace a newer wiki.
+- Per-project upkeep scripts live in the vault under `<project>/docs`: `refresh-dictionary` (all projects) and `reload-<project>-wiki`
+  (wiki reload from an Azure branch or a local worktree). The wiki scripts refuse to replace a newer wiki.
 
 ## Central content folder and the Update button
 
@@ -127,7 +127,7 @@ All content the page shows lives centrally in `~/.claude/project-dictionary/cont
 - **Sidebar sub-sections under Entities:** Tables (normal entities), Views (read-only projections: `[ImMutable]`, a `vw_`
   table, or `Flattened*` names), Reference lists (enums with `[ReferenceList(...)]`, one- or two-argument form, with
   items, values, labels and which fields use them; field types link to their list) and Attributes (an index of every
-  limit and flag with the entities and fields that use it). Deep link: `#project=epm&tab=Entities&sub=reflists`.
+  limit and flag with the entities and fields that use it). Deep link: `#project=my-project&tab=Entities&sub=reflists`.
   Reference lists are stored per project in `reflists.json` (extractor: `scripts/extract_reflists.py`).
 - **Background jobs** (fifth sub-section, `jobs.json`, extractor `scripts/extract_jobs.py`): `[ScheduledJob]` classes with their
   cron in plain words, queued jobs (methods of an interface that `BackgroundJob.Enqueue` or `Schedule` calls, such as
@@ -154,8 +154,8 @@ All content the page shows lives centrally in `~/.claude/project-dictionary/cont
 - "Remove project X" -> run the preview, say what goes, then `--yes` after the user confirms. Only the dictionary data
   is removed (moved to `.trash`); the code, the script vault and the navigation rules are untouched.
 - The page now has seven tabs (Entities, Rules, Wiki, Scripts, Environments, Navigation, Links). Scripts shows the
-  project's scripts plus the shared ones (vault project `general`). Wiki comes from `import-wiki`; its source for EPM
-  is the `feature/smartDocs` branch (folder `wiki-gen`), cloned fresh when a re-import is needed.
+  project's scripts plus the shared ones (vault project `general`). Wiki comes from `import-wiki`; its source is a
+  generated wiki folder (for example `wiki-gen/wikis/<wiki-folder>` in the repo), imported again when it changes.
 - Rules: when the user asks, copy rules out of an imported wiki page with `add-rule`, one per rule, with the page as `--source`.
 
 ## Limits (be honest about these)

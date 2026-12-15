@@ -8,7 +8,7 @@ description: >
   in the vault but Claude never reads or prints them. Never browses or logs in unless told to in that message.
 ---
 
-# Navigation skill (global): rules, like an NSG
+# Navigation skill (global): rules, like an Azure network security group (NSG)
 
 Vault: a local `*.local.json` file in this skill's folder (schema 2, not a git repo, created empty on first use, never uploaded or committed).
 Set `NAVIGATION_VAULT` to a full path to keep it somewhere else.
@@ -23,15 +23,15 @@ candidates:  seen before but NOT approved until the user promotes one to a rule
 
 | Field | Meaning |
 |---|---|
-| name (the key) | rule name, unique, e.g. `gpotp-local-lvl3` |
+| name (the key) | rule name, unique, e.g. `my-project-local-lvl3` |
 | site | origin, e.g. `http://localhost:3000`. The browser host must match exactly |
 | username | login user name |
 | password | filled in by the user by hand; Claude never reads it |
 | role | the role this user has (DDG, M&E, Administrator ...), so rules are findable by role |
-| page | path (or full URL) opened after login, e.g. `/dynamic/Boxfusion.Ocpol/report-details` |
+| page | path (or full URL) opened after login, e.g. `/dynamic/Boxfusion.Module/report-details` |
 | loginUrl, loginSteps, successCheck | how to sign in and how to know it worked |
 | accessMode | `read-only` (default) or `read-write` |
-| scope | optional `project/environment` (matches the script vault), e.g. `gpotp/local` |
+| scope | optional `project/environment` (matches the script vault), e.g. `my-project/local` |
 | priority | lower number is tried first when several rules match the same request (default 100) |
 
 Several rules can share a site: one per role and landing page. "Navigate as lvl3 to the report" resolves to the
@@ -74,7 +74,7 @@ python .../nav_rules.py set-password <name>                  # THE USER runs thi
 python .../nav_rules.py list                                 # masked
 ```
 
-The user says "add a navigation rule for lvl3 on gpotp local, page X"; Claude runs `add-rule` (password empty) and
+The user says "add a navigation rule for lvl3 on my-project local, page X"; Claude runs `add-rule` (password empty) and
 then tells the user the one line to run for the password. Claude never runs `set-password`, never asks for the
 password in chat, and runs `remove-rule --yes` only after the user confirms. Each write keeps
 a `.previous` copy beside the vault (local only). After changes, rebuild the dictionary page.

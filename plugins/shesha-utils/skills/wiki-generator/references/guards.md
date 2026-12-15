@@ -308,9 +308,9 @@ Before writing, confirm the exact destination:
 ```
 Required information (ask if not already known):
   - Organisation name:  {org}  (e.g. "boxfusion")
-  - Project name:       {project}  (e.g. "PD-Epm")
+  - Project name:       {project}  (e.g. "My-Project")
   - Wiki name:          {project}.wiki  (default) or a named wiki
-  - Page path:          /{Repo-Name}  (e.g. "/Boxfusion-Epm")
+  - Page path:          /{Repo-Name}  (e.g. "/Boxfusion-MyProject")
   - Page title:         {display title shown in ADO Wiki}
 
 Validation calls to make via MCP:

@@ -8,7 +8,7 @@ Only windows whose title is exactly "Project Dictionary" in an Edge/Chrome windo
 
 Usage:
   powershell -File open_dictionary.ps1                       close any open copy, then open a fresh one
-  powershell -File open_dictionary.ps1 -Hash "project=epm&tab=Wiki"   open at a specific view
+  powershell -File open_dictionary.ps1 -Hash "project=my-project&tab=Wiki"   open at a specific view
   powershell -File open_dictionary.ps1 -CloseOnly            just close any open copy
   powershell -File open_dictionary.ps1 -Count                print how many dictionary windows are open
   powershell -File open_dictionary.ps1 -NoBuild              skip the quick page rebuild (vault and navigation re-read) before opening

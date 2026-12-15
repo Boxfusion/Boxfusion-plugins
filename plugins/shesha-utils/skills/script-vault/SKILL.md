@@ -44,7 +44,7 @@ python vault.py remove-project <project> [--yes]        # removed items go to ~/
 
 ## How the user talks to it (chat-driven; no flags to remember)
 
-- "Add a script ... for gpotp qa" -> project and environment come from what the user said.
+- "Add a script ... for my-project qa" -> project and environment come from what the user said.
 - "Add a script, not tied to a project" -> use project `general`, environment `shared`. Shared scripts show under
   every project's Scripts tab in the dictionary.
 - Ask only for what is missing: name, one-line description, risk, and the file (or write it from the description).
@@ -72,7 +72,7 @@ the confirm box. Use it only for upkeep such as the dictionary refresh; never fo
 
 ## Seeded entries
 
-`gpotp/local`: `local-up-fresh` (fresh SQL Server container, then backend and admin portal) and `local-down`.
+`my-project/local`: `local-up-fresh` (fresh SQL Server container, then backend and admin portal) and `local-down`.
 There is deliberately no pre-filled database option.
 
 ## Finish notification
