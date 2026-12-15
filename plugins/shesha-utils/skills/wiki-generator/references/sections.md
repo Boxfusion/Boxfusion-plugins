@@ -1,6 +1,6 @@
 # Section Writing Guide — Global Format Standard
 
-The discovered wiki (`wiki-Boxfusion_Epm-discovered.md`) is the reference
+The discovered wiki (`wiki-<project>-discovered.md`) is the reference
 format. Both Option 1 (New wiki gen) and Option 2 (Add to wiki) must produce
 output that matches this structure exactly. Only the depth of content varies
 — never the shape.
@@ -195,8 +195,8 @@ repo is built on, how its own modules depend on them, and which entities each ow
 
 :::mermaid
 graph LR
-  EpmWebCoreModule --> EpmDomainModule
-  EpmDomainModule --> SheshaCoreModule
+  MyAppWebCoreModule --> MyAppDomainModule
+  MyAppDomainModule --> SheshaCoreModule
 :::
 
 Draw Project modules and the direct dependencies they declare; draw framework
@@ -207,7 +207,7 @@ repo cares about beyond a name (ABP kernel modules); list them in the table only
 
 | Module | Origin | Assembly | Depends on | Depended on by |
 |---|---|---|---|---|
-| `EpmDomainModule` | Project | `Boxfusion.Epm.Domain` | `SheshaCoreModule`, … | `EpmWebCoreModule` |
+| `MyAppDomainModule` | Project | `Boxfusion.MyApp.Domain` | `SheshaCoreModule`, … | `MyAppWebCoreModule` |
 
 Origin is `Project` (this repo), `Package` (a Shesha/Boxfusion NuGet package) or
 `External` (named in `[DependsOn]` but with no declaration found — usually ABP).
@@ -216,7 +216,7 @@ Origin is `Project` (this repo), `Package` (a Shesha/Boxfusion NuGet package) or
 
 | Package | Version | Direct | Used by |
 |---|---|---|---|
-| `Shesha.Core` | 0.43.34 | Yes | `Boxfusion.Epm.Domain`, … |
+| `Shesha.Core` | 0.43.34 | Yes | `Boxfusion.MyApp.Domain`, … |
 
 Direct = referenced by a csproj of this repo. A `Direct = No` version is the lowest
 the parent package allows, not the restored version: say so in a `[!NOTE]`.
@@ -281,7 +281,7 @@ After reading this section you will know which workflow definitions this repo co
 
 | Definition | Display name | Discriminator | Creates | Project | Statuses |
 |---|---|---|---|---|---|
-| `PlanningPerformanceReportWorkflowDefinition` | Planning performance report workflow definition | `planning-performance-report` | `PlanningPerformanceReport` | `Boxfusion.Epm.Domain` | Not Stated, Awaiting Strategic Unit, … |
+| `PlanningPerformanceReportWorkflowDefinition` | Planning performance report workflow definition | `planning-performance-report` | `PlanningPerformanceReport` | `Boxfusion.MyApp.Domain` | Not Stated, Awaiting Strategic Unit, … |
 
 ### Service tasks
 
@@ -595,7 +595,7 @@ After reading this section you will know which nodes lie on the most paths...
 | Gap | Root cause | How to fill |
 |---|---|---|
 | **Auto-generated CRUD endpoint routes** | Shesha dynamic API | Open Swagger UI at `/swagger` on a running instance |
-| **`EpmPermissions` constant values** | Not extracted by reflection | Read the permissions source file directly |
+| **`MyAppPermissions` constant values** | Not extracted by reflection | Read the permissions source file directly |
 | **Workflow state transitions** | Configured at runtime in admin panel | Export from Admin → Workflows |
 | **Frontend** | React/Next.js not analysed | Run `/wiki-generator` New wiki gen against frontend source |
 ```
