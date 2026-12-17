@@ -1,12 +1,12 @@
 ---
 name: project-dictionary
 description: >
-  Builds and maintains a searchable "project dictionary" for the user's Shesha repos: entities,
-  fields, how entities link to each other, business rules and key links, shown in a popup window
-  opened with a keyboard shortcut (Ctrl+Alt+D). Use when the user types /project-dictionary, asks to
-  refresh/rebuild the dictionary, add a business rule or link to it, or asks how entities relate and
-  wants it recorded. Also use to answer "what does X link to" quickly by reading the dictionary data
-  instead of re-reading the backend. Never put passwords, tokens or the navigation vault in it.
+  Builds and maintains a searchable "project dictionary" for a Shesha repo: entities, fields, how
+  entities link, reference lists, background jobs, business rules and key links, shown in a popup
+  window (Ctrl+Alt+D) and published into the repo as a committed `dictionary/` folder. Use when the
+  user types /project-dictionary, asks to add a project, refresh, rebuild or publish the dictionary,
+  or wants a business rule or link recorded in it. To only answer a question from an existing
+  dictionary, use /pd instead; to generate a wiki from the assemblies, use wiki-generator.
 ---
 
 # Project Dictionary
@@ -39,7 +39,6 @@ python build_dictionary.py lookup <project> <Entity>                            
 python build_dictionary.py list-projects                                              # counts and last refresh
 python build_dictionary.py remove-project <project> [--yes]                           # preview unless --yes; data goes to .trash
 python build_dictionary.py import-wiki <project> --dir <wiki markdown folder>         # load a generated wiki
-python build_dictionary.py add-rule ...                                               # see above
 powershell -File open_dictionary.ps1 [-Hash "project=my-project&tab=Wiki"] [-CloseOnly] [-Count]  # open: closes any open copy first
 powershell -File install_hotkey.ps1 [-Hotkey "CTRL+ALT+D"]                            # one-time shortcut (runs open_dictionary.ps1)
 ```
@@ -56,8 +55,13 @@ The dictionary is also saved INSIDE each repo, in a committed folder named `dict
 | `wiki/` | Wiki markdown |
 | `project.json`, `README.md` | Refresh stamp and source commit (no absolute paths); how to use the folder |
 
-- `publish <project> [--repo PATH]` writes it (repo found from the source's git top-level). After the first publish, `refresh`,
-  `import-wiki`, `content-done`, `add-rule` and `add-link` republish automatically, so commit the folder with the change.
+- `publish <project> [--repo PATH]` writes it. **Without `--repo` it writes into the git repo that holds the project's source**, which is not
+  necessarily the repo you are working in (a project added with `--src` from a different checkout publishes there). It prints
+  `publishing into <path>` before writing; check that path first, and pass `--repo` when it is not the one you want.
+- The repo used (from `--repo`, or from `pickup`) is remembered in the project's local record, so `refresh`, `import-wiki`, `content-done`,
+  `add-rule` and `add-link` republish to that same repo automatically, and say where. Commit the folder with the change.
+- File paths in the published data are repo-relative (for example `backend/src/Module/Domain/Invoice.cs`); where several tracked files
+  share a name the bare name is kept and INDEX.md lists the candidates.
 - `pickup <project> --repo PATH` loads it into the local data and rebuilds the page (about a second; no extraction). Local rules
   and links are kept when they already exist. A colleague who only wants Claude to know the project needs nothing: `/pd` reads the folder directly.
 - `lookup <project> <Entity>` prints one entity (fields, limits, links to, linked from).
@@ -112,7 +116,7 @@ All content the page shows lives centrally in `~/.claude/project-dictionary/cont
    item id or file). One rule per entry, short.
 3. **Refresh after a branch that adds or changes entities.** Worktrees: point `--src` at the main
    checkout's `backend/src`, not a worktree.
-4. Explain every command with the COMMAND PREVIEW block before running it (global rule).
+4. Never put passwords, tokens, connection strings or the navigation vault in the dictionary.
 
 ## What the extractor records per field and entity
 

@@ -1,9 +1,10 @@
 ---
 name: pd
 description: >
-  Project Dictionary lookup. Use when the user types /pd (optionally followed by a question or task). Loads the repo's
-  committed `dictionary/` folder (INDEX.md first) so Claude knows the entities, how they link, the jobs, rules and
-  where the code lives, and goes straight to the right files instead of reading the whole backend. Read-only.
+  Project Dictionary lookup (read-only). Use when the user types /pd (optionally with a question or task), or asks
+  a plain question about a Shesha project's entities, how they link, reference lists, background jobs or business
+  rules while the repo has a committed `dictionary/` folder. Reads `dictionary/INDEX.md` first and goes straight
+  to the right files instead of reading the whole backend.
 ---
 
 # /pd — orient from the project dictionary
@@ -16,7 +17,8 @@ The repo carries a `dictionary/` folder (made by the `project-dictionary` skill)
    has it too if the branch does). Not there? Check the sibling main checkout. Still nothing: say "no dictionary in this repo" and offer
    `python "<project-dictionary skill dir>/scripts/build_dictionary.py" add-project <name> --src <backend/src>` then `publish <name>`. Do not scan the backend instead unless asked.
 2. **Read `dictionary/INDEX.md` only** (one file). Check the `Generated` line and commit: if the repo has moved on a lot since
-   (`git log --oneline <commit>..HEAD -- backend | wc -l`), tell the user in one line that the map may lag and offer `publish`.
+   (`git log --oneline <commit>..HEAD -- backend | wc -l`), tell the user in one line that the map may lag and offer `publish`. If the commit is not in this
+   clone (the folder was published from another checkout), say the staleness cannot be checked and go by the `Generated` date.
 3. **Route the question.** From the INDEX tables pick the entities, reference lists, jobs and wiki pages that matter. Then open only:
    - the **File** paths in the table for those entities,
    - `dictionary/entities.json` for fields, limits and every link (grep the entity name, don't read the whole file),

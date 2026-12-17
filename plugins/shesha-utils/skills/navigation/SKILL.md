@@ -2,10 +2,10 @@
 name: navigation
 description: >
   Personal navigation rules, modelled on a network security group: each rule has a name, site, login
-  username, login password, role and the page it lands on, so the user can jump to any page as any role
-  quickly. Use when the user says "/navigation", "navigate to <rule>", "log in as <role> on <site>", "go to
-  <page> as lvl3", "use my saved login", "add a navigation rule", or asks which rules exist. Passwords live
-  in the vault but Claude never reads or prints them. Never browses or logs in unless told to in that message.
+  username, password, role and landing page, so the user can open any page as any role quickly. Use when
+  the user says "/navigation", "navigate to <rule>", "open a page as a role", "log in as <role> on <site>",
+  "go to <page> as lvl3", "use my saved login", "add a navigation rule", or asks which rules exist.
+  Passwords are kept in a local vault file and typed in by the user; Claude never reads or prints them.
 ---
 
 # Navigation skill (global): rules, like an Azure network security group (NSG)
@@ -49,13 +49,13 @@ matching `role` + `page`; if two rules match, take the lowest priority number an
    rule's password on another site.
 4. **Respect `accessMode`.**
 5. **One failed login = stop and report.** No retries or variations (lockout risk).
-7. **Exception, added 2026-12-10 at the user's direction:** when the user explicitly tells Claude, in the current
-   message, to store a password for a named rule (and gives the value), Claude may write it with
+6. **Vault edits need the user's say-so** (new rule, promote a candidate, change mode). Claude may write every field
+   except `password`; the user fills passwords in by hand. Use Edit on non-password lines only.
+7. **Exception to rule 2:** when the user explicitly tells Claude, in the current message, to store a password for a
+   named rule (and gives the value), Claude may write it with
    `printf '%s\n' '<value>' | python .../nav_rules.py set-password <name> --stdin`. Never echo it back, never put it
    in any other file, URL, work item or memory, and only for the rule named. Without that explicit instruction rule 2
    and the user-only `set-password` apply.
-6. **Vault edits need the user's say-so** (new rule, promote a candidate, change mode). Claude may write every field
-   except `password`; the user fills passwords in by hand. Use Edit on non-password lines only.
 
 ## Masked reader (safe to run)
 
@@ -78,7 +78,8 @@ python .../nav_rules.py list                                 # masked
 The user says "add a navigation rule for lvl3 on my-project local, page X"; Claude runs `add-rule` (password empty) and
 then tells the user the one line to run for the password. Claude never runs `set-password`, never asks for the
 password in chat, and runs `remove-rule --yes` only after the user confirms. Each write keeps
-a `.previous` copy beside the vault (local only). After changes, rebuild the dictionary page.
+a `.previous` copy beside the vault (local only). After changes, rebuild the dictionary page with
+`python "<project-dictionary skill dir>/scripts/build_dictionary.py" build`.
 
 ## Read-only mode
 
@@ -99,9 +100,9 @@ read-only rule, refuse and say the mode must be changed first.
 3. Type the username with `browser_type` (`slowly: true`). Enter the password WITHOUT it passing through chat: use
    `browser_run_code_unsafe` with code that reads the vault with `fs` inside the Playwright process and fills the
    Password textbox, e.g. `const p = JSON.parse(require('fs').readFileSync('<vault path>','utf8')).rules['<name>'].password; await page.getByRole('textbox',{name:'Password'}).pressSequentially(p);`
-   Return nothing from the code. (Tested 2026-12-10: `require`, dynamic `import` and `process` are all unavailable
-   in `browser_run_code_unsafe`, so this cannot work. Fallback: only when the user has explicitly given the
-   password for that rule in the current message, type it with `browser_type`; otherwise stop and tell the user.)
+   Return nothing from the code. (`require`, dynamic `import` and `process` are unavailable in `browser_run_code_unsafe`,
+   so this cannot work. Fallback: only when the user has explicitly given the password for that rule in the current
+   message, type it with `browser_type`; otherwise stop and tell the user.)
 4. Click Sign In (Enter often does not submit). Check `successCheck`. Report only: logged in yes/no and current URL.
 5. Open the rule's `page`. Reads only unless `accessMode` is `read-write`; prefer `browser_snapshot` over
    screenshots. Close the browser when done.

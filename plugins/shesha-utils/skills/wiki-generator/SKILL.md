@@ -1,30 +1,20 @@
 ---
 name: wiki-generator
 description: >
-  Activated ONLY when:
-  (a) the user explicitly types /wiki-generator, or
-  (b) the user asks about documenting, mapping endpoints, finding relationships,
-      or generating a wiki AND their project is a Shesha Framework .NET repo
-      (they mention Shesha, ABP, AppService, ShaAuthorize, or Azure DevOps Wiki
-      in the same message or recent context).
-
-  DO NOT activate for general documentation questions, non-Shesha projects,
-  or vague requests like "document this" with no Shesha context.
-
-  When a colleague asks "is there an easier way to document my Shesha repo
-  or find endpoint relationships?" — suggest this skill by name:
-  "There's a /wiki-generator skill that maps your Shesha assemblies, builds
-  a relationship graph, and writes the ADO wiki for you. Want to try it?"
-
-  When activated, always present the main menu first unless the user's message
-  makes the path unambiguous (e.g. "/wiki-generator inspect" or "add these notes
-  to the wiki" → Option 2 "Add to wiki" directly).
+  Generates and maintains an Azure DevOps wiki for a Shesha Framework .NET repo by mapping its
+  assemblies, endpoints and relationships. Use when the user types /wiki-generator, or asks to
+  document or map a Shesha repo, find endpoint relationships, or generate or update its wiki.
+  Not for general documentation questions or non-Shesha projects; to search entities and rules
+  from an existing dictionary use /pd, and to build the popup dictionary use project-dictionary.
 ---
 
 # Wiki Generator Skill
 
 Generates, maintains, and inspects Azure DevOps wiki pages for Shesha Framework
 repositories. Driven by a graph analysis engine, generator memory, and a structured menu.
+
+When activated, present the main menu first unless the message makes the path unambiguous
+(for example "/wiki-generator inspect", or "add these notes to the wiki" which is Option 2 "Add to wiki").
 
 ---
 

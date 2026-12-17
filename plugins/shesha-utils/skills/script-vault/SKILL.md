@@ -3,9 +3,10 @@ name: script-vault
 description: >
   Manages the user's script vault, laid out like the Azure management plane: account (the vault) >
   project (subscription) > environment (resource group: local, dev, qa, prod) > script. Use when the
-  user types /script-vault, or asks to add, list, move, remove, describe or run a saved script, add an
-  environment or project, or register the dictrun:// click-to-run handler. Feeds the Scripts and
-  Environments tabs of the project dictionary. Never stores passwords, tokens or secrets.
+  user types /script-vault, says "show my scripts", "save this command", "add a script for qa", or
+  asks to list, move, remove, describe or run a saved script, add an environment or project, or
+  register the dictrun:// click-to-run handler. Feeds the Scripts and Environments tabs of the
+  project dictionary.
 ---
 
 # Script vault
@@ -48,10 +49,11 @@ python vault.py remove-project <project> [--yes]        # removed items go to ~/
 - "Add a script, not tied to a project" -> use project `general`, environment `shared`. Shared scripts show under
   every project's Scripts tab in the dictionary.
 - Ask only for what is missing: name, one-line description, risk, and the file (or write it from the description).
-  Show the COMMAND PREVIEW, run `add-script`, then rebuild the dictionary page.
+  Tell the user what the command will do, run `add-script`, then rebuild the dictionary page.
 - "Change / rename-by-description / replace the file of X" -> `edit-script`. "Move X to qa" -> `move-script`.
-- "Remove X" -> `remove-script`. Removing a whole environment or project: run the preview first, show what would go,
-  and only run with `--yes` after the user confirms in chat. Nothing is deleted for good (`.trash`).
+- "Remove X" -> `remove-script`. **This deletes the script and its copied file for good** (no `.trash`), so confirm in chat first.
+  Removing a whole environment or project: run the preview first, show what would go, and only run with `--yes` after the
+  user confirms in chat. Those two move to `.trash` and can be restored by hand.
 
 `--autorun` (on `add-script`, or `edit-script --autorun yes|no`) marks a harmless script so a click in the dictionary runs it without
 the confirm box. Use it only for upkeep such as the dictionary refresh; never for anything that deletes or resets.
@@ -68,12 +70,10 @@ the confirm box. Use it only for upkeep such as the dictionary refresh; never fo
    names only; the handler validates them, looks them up in `index.json`, confirms, then calls `vault.py run`. Anything
    not registered is refused. Never add a way to pass a command line through the link.
 5. A script must be re-runnable (safe to run twice) and say what it did on screen.
-6. Explain every command with the COMMAND PREVIEW block before running it (global rule).
 
-## Seeded entries
+## First run
 
-`my-project/local`: `local-up-fresh` (fresh SQL Server container, then backend and admin portal) and `local-down`.
-There is deliberately no pre-filled database option.
+The vault starts empty. The first `add-env` or `add-script` creates `~/.claude/script-vault/` and its `index.json`; nothing is pre-loaded.
 
 ## Finish notification
 
