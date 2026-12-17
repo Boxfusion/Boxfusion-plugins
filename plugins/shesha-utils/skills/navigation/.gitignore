@@ -1,0 +1,3 @@
+# Passwords live in the navigation vault: never commit it or its backup copy.
+*.local.json
+*.local.json.*
